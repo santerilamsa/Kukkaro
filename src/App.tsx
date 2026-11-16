@@ -31,15 +31,27 @@ function AppRoutes() {
       <Route element={<Layout />}>
         <Route
           index
-          element={<Placeholder title="Yhteenveto" text="Kuukauden menot ja säästöt tulevat tähän." />}
+          element={<Placeholder title="Etusivu" text="Kuukauden menot ja säästöt tulevat tähän." />}
         />
         <Route
           path="kuitit"
-          element={<Placeholder title="Kuitit" text="Tallennetut kuitit tulevat tähän." />}
+          element={<Placeholder title="Kaikki kuitit" text="Tallennetut kuitit tulevat tähän." />}
         />
         <Route
           path="lisaa"
           element={<Placeholder title="Lisää kuitti" text="Kuvan lataus ja käsin kirjaus tulevat tähän." />}
+        />
+        <Route
+          path="kuukaudet"
+          element={<Placeholder title="Kuukausiyhteenveto" text="Menot kuukausittain tulevat tähän." />}
+        />
+        <Route
+          path="saastot"
+          element={<Placeholder title="Säästöt" text="Alennuksista syntyneet säästöt tulevat tähän." />}
+        />
+        <Route
+          path="tuoteryhmat"
+          element={<Placeholder title="Tuoteryhmät" text="Menot tuoteryhmittäin tulevat tähän." />}
         />
         <Route path="asetukset" element={<Settings />} />
         <Route path="*" element={<Placeholder title="Sivua ei löytynyt" text="Valitse sivu valikosta." />} />
