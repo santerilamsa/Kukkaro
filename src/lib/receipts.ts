@@ -30,6 +30,8 @@ export type ReceiptKind = 'receipt' | 'single'
 export type ReceiptInput = {
   /** Käytetään vain uutta luodessa; muokkaus säilyttää tyypin */
   kind?: ReceiptKind
+  /** Käytetään vain uutta luodessa: luettiinko kuitti kuvasta */
+  source?: 'manual' | 'image'
   store: string
   purchased_on: string
   items: Omit<ReceiptItem, 'id'>[]
@@ -85,7 +87,7 @@ export async function saveReceipt(input: ReceiptInput, id?: string): Promise<str
     const created = check<{ id: string }>(
       await db()
         .from('receipts')
-        .insert({ ...header, kind: input.kind ?? 'receipt' })
+        .insert({ ...header, kind: input.kind ?? 'receipt', source: input.source ?? 'manual' })
         .select('id')
         .single(),
     )

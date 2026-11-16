@@ -1421,3 +1421,76 @@ a.btn {
 .stepper:has(input[aria-invalid='true']) {
   border-color: var(--danger);
 }
+
+/* ---------- Kuitin luku kuvasta ---------- */
+.scan-text {
+  margin: 0 0 12px;
+  font-size: 0.92rem;
+}
+
+.scan-card .quick-actions {
+  margin-bottom: 0;
+}
+
+.scan-card .alert {
+  margin-top: 12px;
+}
+
+.scan-progress {
+  margin-top: 14px;
+}
+
+.scan-progress-text {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 0.88rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.scan-preview {
+  margin-top: 12px;
+  font-size: 0.88rem;
+}
+
+.scan-preview summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.scan-preview-grid {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+@media (min-width: 900px) {
+  .scan-preview-grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.scan-preview img {
+  width: 100%;
+  max-height: 520px;
+  object-fit: contain;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.scan-raw {
+  max-height: 520px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
