@@ -29,6 +29,11 @@ type ItemDraft = {
   price: string
   /** Koko rivin alennus: euroina tai prosentteina */
   discount: string
+  /**
+   * Kuitin tarkka rivisumma (esim. "3 kpl 10,00 €"), jota kappalehinta 3,33 € ei
+   * pysty esittämään. Käytetään, kunnes käyttäjä muuttaa hintaa tai määrää.
+   */
+  exactTotal?: number
 }
 
 let nextKey = 1
@@ -50,6 +55,7 @@ function draftFromReceipt(r: Receipt): ItemDraft[] {
       categoryId: i.category_id ?? '',
       quantity: quantityToInput(qty),
       price: amountToInput(Number(i.price) / qty),
+      exactTotal: Number(i.price),
       discount:
         i.discount_percent != null
           ? `${String(Number(i.discount_percent)).replace('.', ',')} %`
@@ -105,7 +111,12 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
   const parsed = items.map((i) => {
     const quantity = parseQuantity(i.quantity)
     const unit = parseAmount(i.price)
-    const lineTotal = unit !== null && quantity !== null ? round2(unit * quantity) : null
+    const computed = unit !== null && quantity !== null ? round2(unit * quantity) : null
+    // Pyöristetty kappalehinta ei saa muuttaa kuitin rivisummaa (3 × 3,33 ≠ 10,00)
+    const lineTotal =
+      computed !== null && i.exactTotal !== undefined && Math.abs(computed - i.exactTotal) < 0.01 * (quantity ?? 1)
+        ? i.exactTotal
+        : computed
     const discount = parseDiscount(i.discount, lineTotal)
     return { draft: i, quantity, unit, lineTotal, discount }
   })
@@ -203,14 +214,14 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
               </label>
               <QuantityStepper
                 value={draft.quantity}
-                onChange={(v) => update(draft.key, { quantity: v })}
+                onChange={(v) => update(draft.key, { quantity: v, exactTotal: undefined })}
               />
               <label className="field">
                 <span className="item-label">Hinta €/kpl</span>
                 <input
                   inputMode="decimal"
                   value={draft.price}
-                  onChange={(e) => update(draft.key, { price: e.target.value })}
+                  onChange={(e) => update(draft.key, { price: e.target.value, exactTotal: undefined })}
                   placeholder="0,00"
                   aria-invalid={draft.price.trim() !== '' && unit === null}
                 />

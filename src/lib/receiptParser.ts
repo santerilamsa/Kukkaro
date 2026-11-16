@@ -30,7 +30,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 /* ---------- Apufunktiot ---------- */
 
 /** Rahasummat rivillä: "4,99", "-1,50", "4.99", "4, 99", "1,50-" */
-const MONEY = /(-?)(\d{1,4})\s?[.,]\s?(\d{2})(?![\d])(-?)/g
+const MONEY = /([-–—]?)(\d{1,4})\s?[.,]\s?(\d{2})(?![\d])([-–—]?)/g
+/** OCR lukee miinusmerkin usein ajatusviivaksi */
+const isMinus = (s: string | undefined) => !!s && /[-–—]/.test(s)
 
 /**
  * Rivin hinta: viimeinen rahasumma, jonka perässä ei ole muuta kuin roskaa
@@ -46,7 +48,7 @@ function priceAtEnd(line: string): { value: number; rest: string } | null {
   // Perässä saa olla enintään lyhyt kirjaimeton pätkä tai yksi verokirjain
   if (after.trim().length > 8 || /[a-zåäö]{2,}/i.test(after)) return null
   let value = Number(`${last[2]}.${last[3]}`)
-  if (last[1] === '-' || last[4] === '-') value = -value
+  if (isMinus(last[1]) || isMinus(last[4])) value = -value
   // Päivämäärä tai kellonaika ("25.10.26", "11.32") ei ole hinta, jos edessä on päivä
   const first = matches[0]
   return { value, rest: line.slice(0, first.index!).trim() }
@@ -59,6 +61,9 @@ const EAN = /^\d{8,14}\s+/
 const DATE = /\b(\d{1,2})\s?[./-]\s?(\d{1,2})\s?[./-]\s?(\d{4}|\d{2})\b/
 /** Varalla, jos OCR on pudottanut pisteen: "25.10 26". Vain päivämäärän etsintään, ei rivien ohitukseen. */
 const DATE_LOOSE = /\b(\d{1,2})\s?[./-]\s?(\d{1,2})\s(\d{4}|\d{2})\b/
+
+/** Kärkkäisen ym. monipakkausalennus: rivi alkaa "3,00* TUOTE" */
+const DISCOUNT_MARK = /^\d{1,3}[.,]\d{2}\s?[*x×]\s*[a-zåäö]/i
 
 /** Määrärivin tunnus: "2 x", "3 KPL", "0,5 kg" */
 const QTY_MARK = /\d\s*(x|×|kpl|kg)\b/i
@@ -122,7 +127,14 @@ function findStore(lines: string[]): string | null {
     if (re.test(head)) {
       // Kauppakohtainen nimi, esim. "K-Market Keskusta", jos se on samalla rivillä
       const line = headLines.find((l) => re.test(l))
-      const rest = line?.replace(re, '').replace(/[^A-Za-zÅÄÖåäö\s-]/g, '').trim()
+      // Poistetaan koko sana, jossa ketjun nimi on, ja logon irralliset kirjaimet ("K, Kärkkäinen")
+      const rest = line
+        ?.replace(new RegExp(`\\S*(?:${re.source})\\S*`, 'i'), '')
+        .replace(/[^A-Za-zÅÄÖåäö\s-]/g, '')
+        .split(/\s+/)
+        .filter((w) => w.length >= 3)
+        .join(' ')
+        .trim()
       const looksLikeName = rest && rest.length >= 3 && rest.length <= 25 && !SKIP.test(rest) && rest.split(' ').length <= 3
       return looksLikeName ? `${name} ${prettify(rest)}` : name
     }
@@ -179,7 +191,14 @@ const hasLetters = (s: string) => /[a-zåäö]{2,}/i.test(s)
 export function parseReceiptText(text: string): ParsedReceipt {
   const lines = text
     .split(/\r?\n/)
-    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .map((l) =>
+      l
+        .replace(/\s+/g, ' ')
+        // OCR lukee nollan usein O-kirjaimeksi numeron keskellä: "3,0O" → "3,00", "1O,50" → "10,50"
+        .replace(/(\d[.,]?\d?)[OoQ](?=[\d.,*x×\s]|$)/g, '$10')
+        .replace(/(\d[.,])[OoQ](\d)/g, '$10$2')
+        .trim(),
+    )
     .filter(Boolean)
 
   const items: ParsedItem[] = []
@@ -205,9 +224,19 @@ export function parseReceiptText(text: string): ParsedReceipt {
     const qtyMatch = line.replace(EAN, '').match(QTY)
     const last = items[items.length - 1]
 
-    // Alennusrivi kohdistuu edelliseen tuotteeseen
-    if (last && DISCOUNT.test(line) && (price?.value ?? 0) < 0) {
-      last.discount = round2(last.discount + Math.abs(price!.value))
+    // Alennusrivi kohdistuu edelliseen tuotteeseen:
+    //  - alennus-sana ja miinusmerkkinen summa ("ALENNUS 30% -1,50")
+    //  - mikä tahansa miinusmerkkinen rivi tuotteen alla (pantin palautusta lukuun ottamatta)
+    //  - Kärkkäisen tyyli "3,00* LE-ON ULTRASOFT -10,97", vaikka OCR pudottaisi miinuksen
+    const deposit = /pantti|palautus/i.test(line)
+    const multiBuy = DISCOUNT_MARK.test(line)
+    if (
+      last &&
+      price &&
+      !deposit &&
+      ((price.value < 0 && (DISCOUNT.test(line) || hasLetters(line))) || (multiBuy && price.value !== 0))
+    ) {
+      last.discount = round2(last.discount + Math.abs(price.value))
       const pct = line.match(/(\d{1,2})\s?%/)
       if (pct) last.discountPercent = Number(pct[1])
       continue
@@ -285,7 +314,7 @@ export function parseReceiptText(text: string): ParsedReceipt {
 
 /** Kaikki positiiviset rahasummat rivillä */
 function moneyValues(line: string): number[] {
-  return [...line.matchAll(MONEY)].filter((m) => m[1] !== '-' && m[4] !== '-').map((m) => Number(`${m[2]}.${m[3]}`))
+  return [...line.matchAll(MONEY)].filter((m) => !isMinus(m[1]) && !isMinus(m[4])).map((m) => Number(`${m[2]}.${m[3]}`))
 }
 
 /** Useimmin esiintyvä arvo; tasapelissä fallback (rivin viimeinen hinta) */
@@ -303,16 +332,41 @@ function mostFrequent(values: number[], fallback: number): number {
  * vaihtoehtoista lukemaa, joka saisi summan täsmäämään (OCR lukee esim. 2,29 → 2,28).
  */
 function repairWithTotal(items: ParsedItem[], candidates: Map<ParsedItem, number[]>, total: number) {
-  const sum = items.reduce((s, i) => s + i.lineTotal - i.discount, 0)
-  const diff = round2(total - sum)
-  if (Math.abs(diff) < 0.005) return
-  for (const item of items) {
-    const alt = candidates.get(item)?.find((c) => Math.abs(c - item.lineTotal - diff) < 0.005)
-    if (alt !== undefined) {
-      item.lineTotal = alt
-      return
+  const close = (a: number, b: number) => Math.abs(a - b) < 0.005
+  const paid = round2(items.reduce((s, i) => s + i.lineTotal - i.discount, 0))
+  if (close(total, paid)) return
+
+  // Tulkinnat alennuksille. Joissain kuiteissa (Kärkkäinen) rivin hinta on jo
+  // alennettu ja alennusrivi vain kertoo säästön: silloin alennusta ei vähennetä
+  // vaan rivin normaalihinta on hinta + alennus.
+  const discounted = items.filter((i) => i.discount > 0)
+  const scenarios: ParsedItem[][] = [[]]
+  if (discounted.length > 0) scenarios.push(discounted, ...discounted.map((i) => [i]))
+
+  // Kokeillaan ensin pelkkiä tulkintoja, sitten tulkinta + yksi OCR-korjaus
+  for (const withOcrFix of [false, true]) {
+    for (const netItems of scenarios) {
+      const base = round2(paid + netItems.reduce((s, i) => s + i.discount, 0))
+      if (!withOcrFix) {
+        if (netItems.length > 0 && close(total, base)) return applyNet(netItems)
+        continue
+      }
+      const diff = round2(total - base)
+      for (const item of items) {
+        const alt = candidates.get(item)?.find((c) => close(c - item.lineTotal, diff))
+        if (alt !== undefined) {
+          applyNet(netItems)
+          // Normaalihinnan korjaus siirtää myös vaihtoehtoista lukemaa
+          item.lineTotal = netItems.includes(item) ? round2(alt + item.discount) : alt
+          return
+        }
+      }
     }
   }
+}
+
+function applyNet(items: ParsedItem[]) {
+  for (const i of items) i.lineTotal = round2(i.lineTotal + i.discount)
 }
 
 /** Luettujen rivien summa alennusten jälkeen – verrataan kuitin YHTEENSÄ-riviin */
