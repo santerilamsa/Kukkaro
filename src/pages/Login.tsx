@@ -35,7 +35,9 @@ export default function Login() {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: window.location.origin },
+        // Sivun oma osoite polkuineen ("https://…vercel.app/"), jotta se täsmää
+        // Supabasen sallittujen uudelleenohjausosoitteiden listaan
+        options: { emailRedirectTo: `${window.location.origin}${window.location.pathname}` },
       })
       if (error) setError(translateError(error.message))
       else if (!data.session) {
