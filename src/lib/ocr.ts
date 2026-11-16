@@ -17,43 +17,60 @@ const statusText: Record<string, string> = {
   'recognizing text': 'Luetaan kuittia…',
 }
 
-/** Pienentää ison kuvan, muuttaa harmaasävyksi ja venyttää kontrastia. */
+/**
+ * Valmistelee valokuvan tekstintunnistusta varten:
+ * 1. Koko: teksti riittävän isoksi (leveys ≥ 1600 px), mutta ei jättikuvaa.
+ * 2. Paikallinen mustavalkoistus: jokaista pikseliä verrataan ympäristönsä
+ *    keskiarvoon, joten varjot ja epätasainen valo eivät haittaa. Tämä oli
+ *    oikeissa kuittikuvissa ratkaiseva ero: ilman sitä hintasarake katosi.
+ */
 async function prepareImage(file: File): Promise<HTMLCanvasElement> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const longest = Math.max(bitmap.width, bitmap.height)
-  // Tesseract toimii parhaiten, kun teksti on riittävän isoa mutta kuva ei valtava
-  const scale = longest > 2400 ? 2400 / longest : longest < 1200 ? 1200 / longest : 1
-  const w = Math.round(bitmap.width * scale)
-  const h = Math.round(bitmap.height * scale)
+  let scale = bitmap.width < 1600 ? 1600 / bitmap.width : 1
+  if (longest * scale > 3200) scale = 3200 / longest
+  const W = Math.round(bitmap.width * scale)
+  const H = Math.round(bitmap.height * scale)
 
   const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
+  canvas.width = W
+  canvas.height = H
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-  ctx.drawImage(bitmap, 0, 0, w, h)
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(bitmap, 0, 0, W, H)
   bitmap.close()
 
-  const img = ctx.getImageData(0, 0, w, h)
+  const img = ctx.getImageData(0, 0, W, H)
   const d = img.data
-  // Harmaasävy ja kirkkausjakauman 2–98 % alueen venytys koko asteikolle
-  const hist = new Uint32Array(256)
-  for (let i = 0; i < d.length; i += 4) {
-    const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2])
-    d[i] = d[i + 1] = d[i + 2] = g
-    hist[g]++
+  const gray = new Float32Array(W * H)
+  for (let i = 0; i < W * H; i++) gray[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]
+
+  // Integraalikuva: minkä tahansa suorakulmion summa vakioajassa
+  const stride = W + 1
+  const integral = new Float64Array(stride * (H + 1))
+  for (let y = 0; y < H; y++) {
+    let row = 0
+    for (let x = 0; x < W; x++) {
+      row += gray[y * W + x]
+      integral[(y + 1) * stride + x + 1] = integral[y * stride + x + 1] + row
+    }
   }
-  const total = w * h
-  const cut = total * 0.02
-  let lo = 0
-  let below = hist[0]
-  while (lo < 254 && below < cut) below += hist[++lo]
-  let hi = 255
-  let above = hist[255]
-  while (hi > lo + 1 && above < cut) above += hist[--hi]
-  const range = Math.max(1, hi - lo)
-  for (let i = 0; i < d.length; i += 4) {
-    const v = Math.min(255, Math.max(0, ((d[i] - lo) * 255) / range))
-    d[i] = d[i + 1] = d[i + 2] = v
+
+  const r = Math.max(8, Math.round(W / 30)) // naapuruston säde
+  const C = 12 // kuinka paljon ympäristöä tummempi pikseli on mustaa
+  for (let y = 0; y < H; y++) {
+    const y0 = Math.max(0, y - r)
+    const y1 = Math.min(H, y + r + 1)
+    for (let x = 0; x < W; x++) {
+      const x0 = Math.max(0, x - r)
+      const x1 = Math.min(W, x + r + 1)
+      const sum =
+        integral[y1 * stride + x1] - integral[y0 * stride + x1] - integral[y1 * stride + x0] + integral[y0 * stride + x0]
+      const mean = sum / ((x1 - x0) * (y1 - y0))
+      const v = gray[y * W + x] < mean - C ? 0 : 255
+      const o = (y * W + x) * 4
+      d[o] = d[o + 1] = d[o + 2] = v
+    }
   }
   ctx.putImageData(img, 0, 0)
   return canvas

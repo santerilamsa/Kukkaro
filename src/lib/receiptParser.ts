@@ -29,17 +29,39 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 
 /* ---------- Apufunktiot ---------- */
 
-/** Rahasumma rivin lopusta: "4,99", "-1,50", "4.99 A", "4, 99 €" */
-const PRICE_AT_END = /(-?)\s?(\d{1,4})\s?[.,]\s?(\d{2})\s*(?:€|eur)?\s*(?:[A-D]|\*)?\s*-?$/i
+/** Rahasummat rivillä: "4,99", "-1,50", "4.99", "4, 99", "1,50-" */
+const MONEY = /(-?)(\d{1,4})\s?[.,]\s?(\d{2})(?![\d])(-?)/g
 
+/**
+ * Rivin hinta: viimeinen rahasumma, jonka perässä ei ole muuta kuin roskaa
+ * (verokirjain, €, viiva, OCR-sotku kuten "2.0"). Joissain kuiteissa on kaksi
+ * hintasaraketta (yksikkö ja rivi) – silloin viimeinen on rivin summa.
+ * rest = teksti ennen ensimmäistä rahasummaa, eli tuotteen nimi.
+ */
 function priceAtEnd(line: string): { value: number; rest: string } | null {
-  const m = line.match(PRICE_AT_END)
-  if (!m || m.index === undefined) return null
-  let value = Number(`${m[2]}.${m[3]}`)
-  // Miinus voi olla luvun edessä tai perässä ("1,50-")
-  if (m[1] === '-' || /-\s*$/.test(m[0])) value = -value
-  return { value, rest: line.slice(0, m.index).trim() }
+  const matches = [...line.matchAll(MONEY)]
+  if (matches.length === 0) return null
+  const last = matches[matches.length - 1]
+  const after = line.slice(last.index! + last[0].length)
+  // Perässä saa olla enintään lyhyt kirjaimeton pätkä tai yksi verokirjain
+  if (after.trim().length > 8 || /[a-zåäö]{2,}/i.test(after)) return null
+  let value = Number(`${last[2]}.${last[3]}`)
+  if (last[1] === '-' || last[4] === '-') value = -value
+  // Päivämäärä tai kellonaika ("25.10.26", "11.32") ei ole hinta, jos edessä on päivä
+  const first = matches[0]
+  return { value, rest: line.slice(0, first.index!).trim() }
 }
+
+/** EAN-viivakoodi rivin alussa (8–14 numeroa) */
+const EAN = /^\d{8,14}\s+/
+
+/** Päivämäärä: "25.10.26", "1.5.2026" */
+const DATE = /\b(\d{1,2})\s?[./-]\s?(\d{1,2})\s?[./-]\s?(\d{4}|\d{2})\b/
+/** Varalla, jos OCR on pudottanut pisteen: "25.10 26". Vain päivämäärän etsintään, ei rivien ohitukseen. */
+const DATE_LOOSE = /\b(\d{1,2})\s?[./-]\s?(\d{1,2})\s(\d{4}|\d{2})\b/
+
+/** Määrärivin tunnus: "2 x", "3 KPL", "0,5 kg" */
+const QTY_MARK = /\d\s*(x|×|kpl|kg)\b/i
 
 const num = (s: string) => Number(s.replace(',', '.'))
 
@@ -74,33 +96,67 @@ const CHAINS: [RegExp, string][] = [
   [/\babc\b/i, 'ABC'],
   [/\bst1\b/i, 'St1'],
   [/\bteboil\b/i, 'Teboil'],
+  [/k[aä]rkk[aä]i/i, 'Kärkkäinen'],
+  [/verkkokauppa/i, 'Verkkokauppa.com'],
+  [/gigantti/i, 'Gigantti'],
+  [/\bpower\b/i, 'Power'],
+  [/\bjysk\b/i, 'Jysk'],
+  [/\bikea\b/i, 'IKEA'],
+  [/biltema/i, 'Biltema'],
+  [/stockmann/i, 'Stockmann'],
+  [/apteekki/i, 'Apteekki'],
+  [/hesburger/i, 'Hesburger'],
+  [/mcdonald/i, "McDonald's"],
+  [/sokos/i, 'Sokos'],
+  [/\bh&m\b/i, 'H&M'],
+  [/puuilo/i, 'Puuilo'],
+  [/\bxxl\b/i, 'XXL'],
+  [/intersport/i, 'Intersport'],
+  [/\bacti?on\b/i, 'Action'],
 ]
 
 function findStore(lines: string[]): string | null {
-  const head = lines.slice(0, 8).join('\n')
+  const headLines = lines.slice(0, 12)
+  const head = headLines.join('\n')
   for (const [re, name] of CHAINS) {
     if (re.test(head)) {
       // Kauppakohtainen nimi, esim. "K-Market Keskusta", jos se on samalla rivillä
-      const line = lines.slice(0, 8).find((l) => re.test(l))
+      const line = headLines.find((l) => re.test(l))
       const rest = line?.replace(re, '').replace(/[^A-Za-zÅÄÖåäö\s-]/g, '').trim()
-      return rest && rest.length >= 3 && rest.length <= 25 ? `${name} ${prettify(rest)}` : name
+      const looksLikeName = rest && rest.length >= 3 && rest.length <= 25 && !SKIP.test(rest) && rest.split(' ').length <= 3
+      return looksLikeName ? `${name} ${prettify(rest)}` : name
     }
   }
-  // Muuten ensimmäinen kirjaimia sisältävä rivi
-  const first = lines.find((l) => /[a-zåäö]{3,}/i.test(l) && !priceAtEnd(l))
-  return first ? prettify(first.slice(0, 40)) : null
+  // Muuten alusta lyhyt, numeroton rivi (logo-teksti). Jos sellaista ei ole, jätetään tyhjäksi.
+  const first = lines
+    .slice(0, 5)
+    .find((l) => /[a-zåäö]{3,}/i.test(l) && !/\d/.test(l) && !SKIP.test(l) && l.length <= 30 && l.split(' ').length <= 4)
+  return first ? prettify(first) : null
 }
 
 function findDate(text: string): string | null {
-  const re = /\b(\d{1,2})\s?[./-]\s?(\d{1,2})\s?[./-]\s?(\d{4}|\d{2})\b/g
-  for (const m of text.matchAll(re)) {
+  const thisYear = new Date().getFullYear()
+  const valid = (m: RegExpMatchArray) => {
     const d = Number(m[1])
     const mo = Number(m[2])
     let y = Number(m[3])
     if (y < 100) y += 2000
-    if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12 && y >= 2000 && y <= 2100) {
+    // Kuitti on tältä tai muutamalta edelliseltä vuodelta
+    if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12 && y >= thisYear - 5 && y <= thisYear + 1) {
       return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`
     }
+    return null
+  }
+  for (const m of text.matchAll(new RegExp(DATE.source, 'g'))) {
+    const iso = valid(m)
+    if (iso) return iso
+  }
+  // Varalla: pisteen puuttuessa vain riveiltä, joilla on myös kellonaika tai kuitti-sana
+  for (const line of text.split(/\r?\n/)) {
+    if (!/(\d{1,2}[.:]\d{2}\s*$)|kuitti|pvm|p[aä]iv/i.test(line)) continue
+    const m = line.match(DATE_LOOSE)
+    const iso = m && valid(m)
+    if (iso) return iso
   }
   return null
 }
@@ -109,7 +165,7 @@ function findDate(text: string): string | null {
 function prettify(name: string): string {
   const cleaned = name
     .replace(/^[^A-Za-zÅÄÖåäö0-9]+/, '')
-    .replace(/[\s.:;,_*|'"]+$/, '')
+    .replace(/[\s.:;,_*|'"=—–-]+$/, '')
     .replace(/\s+/g, ' ')
     .trim()
   const lower = cleaned.toLocaleLowerCase('fi')
@@ -132,7 +188,11 @@ export function parseReceiptText(text: string): ParsedReceipt {
   let pendingQty: { qty: number; unit: number | null } | null = null
   let started = false
 
-  for (const line of lines) {
+  // Rivin vaihtoehtoiset hintalukemat (sama hinta voi olla kuitissa monta kertaa)
+  const candidates = new Map<ParsedItem, number[]>()
+
+  for (let li = 0; li < lines.length; li++) {
+    const line = lines[li]
     // Loppusumma ja sen jälkeiset maksutiedot
     if (STOP.test(line)) {
       if (TOTAL.test(line) && total === null) total = priceAtEnd(line)?.value ?? null
@@ -141,7 +201,8 @@ export function parseReceiptText(text: string): ParsedReceipt {
     }
 
     const price = priceAtEnd(line)
-    const qtyMatch = line.match(QTY)
+    // "6438014404103 2,000 x 7,50": viivakoodin perässä oleva määrä (Kärkkäinen ym.)
+    const qtyMatch = line.replace(EAN, '').match(QTY)
     const last = items[items.length - 1]
 
     // Alennusrivi kohdistuu edelliseen tuotteeseen
@@ -175,7 +236,8 @@ export function parseReceiptText(text: string): ParsedReceipt {
       continue
     }
 
-    if (SKIP.test(line)) continue
+    // Päivämäärä- ja kellonaikarivit ("25.10.26 11.32") eivät ole tuotteita
+    if (SKIP.test(line) || DATE.test(line)) continue
 
     if (price && price.value > 0 && hasLetters(price.rest)) {
       const name = prettify(price.rest)
@@ -184,7 +246,16 @@ export function parseReceiptText(text: string): ParsedReceipt {
         quantity = pendingQty.qty
         pendingQty = null
       }
-      items.push({ name, quantity, lineTotal: price.value, discount: 0, discountPercent: null })
+      // Hintalukemat: tämän rivin summat + seuraava kirjaimeton rivi (esim. viivakoodi + hinta),
+      // jos se ei ole määrärivi. Useimmin luettu arvo voittaa; tasapelissä rivin viimeinen.
+      const own = moneyValues(line)
+      const next = lines[li + 1] ?? ''
+      const extra = !hasLetters(next) && !QTY_MARK.test(next) ? moneyValues(next) : []
+      const all = [...own, ...extra]
+      const lineTotal = mostFrequent(all, price.value)
+      const item = { name, quantity, lineTotal, discount: 0, discountPercent: null }
+      items.push(item)
+      candidates.set(item, all)
       pendingName = null
       started = true
       continue
@@ -201,11 +272,46 @@ export function parseReceiptText(text: string): ParsedReceipt {
     }
   }
 
+  const result = items.filter((i) => i.name.length >= 2)
+  if (total !== null) repairWithTotal(result, candidates, total)
+
   return {
     store: findStore(lines),
     date: findDate(text),
-    items: items.filter((i) => i.name.length >= 2),
+    items: result,
     total,
+  }
+}
+
+/** Kaikki positiiviset rahasummat rivillä */
+function moneyValues(line: string): number[] {
+  return [...line.matchAll(MONEY)].filter((m) => m[1] !== '-' && m[4] !== '-').map((m) => Number(`${m[2]}.${m[3]}`))
+}
+
+/** Useimmin esiintyvä arvo; tasapelissä fallback (rivin viimeinen hinta) */
+function mostFrequent(values: number[], fallback: number): number {
+  const counts = new Map<number, number>()
+  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1)
+  let best = fallback
+  let bestCount = counts.get(fallback) ?? 0
+  for (const [v, c] of counts) if (c > bestCount) [best, bestCount] = [v, c]
+  return best
+}
+
+/**
+ * Jos luettu summa ei täsmää kuitin loppusummaan, kokeillaan yhden rivin
+ * vaihtoehtoista lukemaa, joka saisi summan täsmäämään (OCR lukee esim. 2,29 → 2,28).
+ */
+function repairWithTotal(items: ParsedItem[], candidates: Map<ParsedItem, number[]>, total: number) {
+  const sum = items.reduce((s, i) => s + i.lineTotal - i.discount, 0)
+  const diff = round2(total - sum)
+  if (Math.abs(diff) < 0.005) return
+  for (const item of items) {
+    const alt = candidates.get(item)?.find((c) => Math.abs(c - item.lineTotal - diff) < 0.005)
+    if (alt !== undefined) {
+      item.lineTotal = alt
+      return
+    }
   }
 }
 
