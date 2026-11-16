@@ -33,10 +33,10 @@ export default function EditReceipt() {
   return (
     <section>
       <Link to="/kuitit" className="back-link">
-        <ArrowLeft size={16} /> Kaikki kuitit
+        <ArrowLeft size={16} /> Kaikki ostokset
       </Link>
       <div className="page-head">
-        <h1>Muokkaa kuittia</h1>
+        <h1>Muokkaa ostosta</h1>
         {receipt && (
           <button type="button" className="btn btn-danger" onClick={handleDelete} disabled={deleting}>
             <Trash2 size={18} /> Poista

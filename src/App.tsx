@@ -7,6 +7,7 @@ import AddReceipt from './pages/AddReceipt'
 import EditReceipt from './pages/EditReceipt'
 import Login from './pages/Login'
 import Placeholder from './pages/Placeholder'
+import QuickAdd from './pages/QuickAdd'
 import Receipts from './pages/Receipts'
 import Settings from './pages/Settings'
 
@@ -39,6 +40,7 @@ function AppRoutes() {
         <Route path="kuitit" element={<Receipts />} />
         <Route path="kuitit/:id" element={<EditReceipt />} />
         <Route path="lisaa" element={<AddReceipt />} />
+        <Route path="lisaa-yksi" element={<QuickAdd />} />
         <Route
           path="kuukaudet"
           element={<Placeholder title="Kuukausiyhteenveto" text="Menot kuukausittain tulevat tähän." />}

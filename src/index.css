@@ -700,3 +700,24 @@ a.btn {
   width: 100%;
   min-width: 0;
 }
+
+/* ---------- Yksittäinen ostos ---------- */
+.quick-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.quick-form .form-actions {
+  margin-top: 4px;
+}
+
+@media (min-width: 600px) {
+  .quick-form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .quick-wide {
+    grid-column: 1 / -1;
+  }
+}

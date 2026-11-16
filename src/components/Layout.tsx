@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import {
   BarChart3,
   CalendarDays,
+  CirclePlus,
   LayoutGrid,
   LogOut,
   Menu,
@@ -24,10 +25,11 @@ const navSections: NavSection[] = [
     items: [{ to: '/', label: 'Etusivu', icon: LayoutGrid }],
   },
   {
-    title: 'Kuitit',
+    title: 'Kirjaa',
     items: [
       { to: '/lisaa', label: 'Lisää kuitti', icon: ScanLine },
-      { to: '/kuitit', label: 'Kaikki kuitit', icon: ReceiptText },
+      { to: '/lisaa-yksi', label: 'Yksittäinen ostos', icon: CirclePlus },
+      { to: '/kuitit', label: 'Kaikki ostokset', icon: ReceiptText },
     ],
   },
   {

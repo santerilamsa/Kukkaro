@@ -19,7 +19,7 @@ export default function Receipts() {
   return (
     <section>
       <div className="page-head">
-        <h1>Kaikki kuitit</h1>
+        <h1>Kaikki ostokset</h1>
         <Link to="/lisaa" className="btn btn-primary">
           <Plus size={18} /> Lisää kuitti
         </Link>
@@ -32,7 +32,7 @@ export default function Receipts() {
       )}
       {error && (
         <p className="alert alert-error" role="alert">
-          Kuittien haku epäonnistui: {error}
+          Ostosten haku epäonnistui: {error}
         </p>
       )}
 
@@ -40,7 +40,7 @@ export default function Receipts() {
 
       {receipts?.length === 0 && (
         <div className="card empty">
-          <p>Ei vielä kuitteja.</p>
+          <p>Ei vielä ostoksia.</p>
           <Link to="/lisaa" className="btn-link">
             Lisää ensimmäinen kuitti
           </Link>
@@ -51,14 +51,20 @@ export default function Receipts() {
         <ul className="receipt-list">
           {receipts.map((r) => {
             const saved = savedOf(r)
+            const count = r.receipt_items.length
+            // Yksittäinen ostos näytetään tuotteen nimellä, kuitti kaupan nimellä
+            const single = count === 1
+            const title = single ? r.receipt_items[0].name : r.store || 'Nimetön kauppa'
+            const meta = [
+              formatDate(r.purchased_on),
+              single ? r.store : `${count} tuotetta`,
+            ].filter(Boolean)
             return (
               <li key={r.id}>
                 <Link to={`/kuitit/${r.id}`} className="receipt-row">
                   <div className="receipt-main">
-                    <div className="receipt-store">{r.store || 'Nimetön kauppa'}</div>
-                    <div className="muted receipt-meta">
-                      {formatDate(r.purchased_on)} · {r.receipt_items.length} tuotetta
-                    </div>
+                    <div className="receipt-store">{title}</div>
+                    <div className="muted receipt-meta">{meta.join(' · ')}</div>
                   </div>
                   <div className="receipt-sums">
                     <div className="receipt-total">{formatEur(Number(r.total))}</div>
