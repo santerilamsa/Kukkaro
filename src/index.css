@@ -451,3 +451,252 @@ h1 {
   color: var(--accent);
   background: var(--accent-soft);
 }
+
+/* ---------- Sivun otsikkorivi ---------- */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.page-head h1 {
+  margin: 0;
+}
+
+a.btn {
+  text-decoration: none;
+}
+
+.btn-danger {
+  color: var(--danger);
+}
+
+.btn-danger:hover {
+  border-color: var(--danger);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--text);
+}
+
+.saved {
+  color: var(--accent);
+}
+
+.empty {
+  text-align: center;
+}
+
+/* ---------- Kuittilomake ---------- */
+.receipt-form {
+  margin-top: 16px;
+}
+
+.form-grid {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 600px) {
+  .form-grid {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+.field select {
+  padding: 11px 12px;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.field select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.item-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+/* Mobiilissa jokainen tuote on oma lohkonsa */
+.item-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.item-row .item-name {
+  grid-column: 1 / -1;
+}
+
+.item-row .item-remove {
+  grid-column: 1 / -1;
+  justify-self: end;
+  width: auto;
+  height: 36px;
+  padding: 0 8px;
+  color: var(--muted);
+}
+
+.item-head {
+  display: none;
+}
+
+/* Leveällä näytöllä tuotteet ovat taulukkona */
+@media (min-width: 760px) {
+  .item-head,
+  .item-row {
+    display: grid;
+    grid-template-columns: 2.2fr 1.4fr 0.9fr 1fr 44px;
+    gap: 10px;
+    align-items: start;
+  }
+
+  .item-head {
+    padding-bottom: 6px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .item-row {
+    padding: 6px 0;
+    border-bottom: 0;
+  }
+
+  .item-row .item-name,
+  .item-row .item-remove {
+    grid-column: auto;
+  }
+
+  .item-row .item-remove {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .item-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+.item-row small {
+  font-size: 0.78rem;
+}
+
+.hint {
+  margin: 12px 0 0;
+  font-size: 0.85rem;
+}
+
+.totals {
+  display: flex;
+  gap: 32px;
+}
+
+.total-value {
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+/* ---------- Kuittilista ---------- */
+.receipt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.receipt-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.receipt-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.receipt-row:hover {
+  background: rgb(255 255 255 / 0.03);
+}
+
+.receipt-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.receipt-store {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.receipt-meta {
+  font-size: 0.85rem;
+}
+
+.receipt-sums {
+  text-align: right;
+}
+
+.receipt-total {
+  font-weight: 600;
+}
+
+.receipt-saved {
+  font-size: 0.85rem;
+}
+
+/* Kentät eivät saa venyttää ruudukkoa leveämmäksi kuin näyttö */
+.field {
+  min-width: 0;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-width: 0;
+}
