@@ -5,7 +5,9 @@ import Layout from './components/Layout'
 import { supabaseConfigured } from './lib/supabase'
 import AddReceipt from './pages/AddReceipt'
 import EditReceipt from './pages/EditReceipt'
+import Home from './pages/Home'
 import Login from './pages/Login'
+import MonthSummary from './pages/MonthSummary'
 import Placeholder from './pages/Placeholder'
 import QuickAdd from './pages/QuickAdd'
 import Receipts from './pages/Receipts'
@@ -33,18 +35,12 @@ function AppRoutes() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route
-          index
-          element={<Placeholder title="Etusivu" text="Kuukauden menot ja säästöt tulevat tähän." />}
-        />
+        <Route index element={<Home />} />
         <Route path="kuitit" element={<Receipts />} />
         <Route path="kuitit/:id" element={<EditReceipt />} />
         <Route path="lisaa" element={<AddReceipt />} />
         <Route path="lisaa-yksi" element={<QuickAdd />} />
-        <Route
-          path="kuukaudet"
-          element={<Placeholder title="Kuukausiyhteenveto" text="Menot kuukausittain tulevat tähän." />}
-        />
+        <Route path="kuukaudet" element={<MonthSummary />} />
         <Route
           path="saastot"
           element={<Placeholder title="Säästöt" text="Alennuksista syntyneet säästöt tulevat tähän." />}
