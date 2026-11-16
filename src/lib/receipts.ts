@@ -17,10 +17,16 @@ export type Receipt = {
   purchased_on: string
   total: number
   source: 'manual' | 'image'
+  /** receipt = kokonainen kuitti, single = yksittäinen ostos */
+  kind: ReceiptKind
   receipt_items: ReceiptItem[]
 }
 
+export type ReceiptKind = 'receipt' | 'single'
+
 export type ReceiptInput = {
+  /** Käytetään vain uutta luodessa; muokkaus säilyttää tyypin */
+  kind?: ReceiptKind
   store: string
   purchased_on: string
   items: Omit<ReceiptItem, 'id'>[]
@@ -41,7 +47,7 @@ export async function fetchCategories(): Promise<Category[]> {
 }
 
 const receiptSelect =
-  'id, store, purchased_on, total, source, receipt_items (id, name, category_id, price, discount_amount, discount_percent)'
+  'id, store, purchased_on, total, source, kind, receipt_items (id, name, category_id, price, discount_amount, discount_percent)'
 
 export async function fetchReceipts(): Promise<Receipt[]> {
   return check(
@@ -74,7 +80,11 @@ export async function saveReceipt(input: ReceiptInput, id?: string): Promise<str
     check(await db().from('receipt_items').delete().eq('receipt_id', receiptId))
   } else {
     const created = check<{ id: string }>(
-      await db().from('receipts').insert(header).select('id').single(),
+      await db()
+        .from('receipts')
+        .insert({ ...header, kind: input.kind ?? 'receipt' })
+        .select('id')
+        .single(),
     )
     receiptId = created.id
   }

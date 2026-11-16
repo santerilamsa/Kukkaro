@@ -18,12 +18,16 @@ export default function EditReceipt() {
       .catch(() => setError('Kuittia ei löytynyt.'))
   }, [id])
 
+  // Palataan sille välilehdelle, jolla ostos on
+  const listUrl = receipt?.kind === 'single' ? '/kuitit?nayta=yksittaiset' : '/kuitit'
+  const noun = receipt?.kind === 'single' ? 'Ostos' : 'Kuitti'
+
   async function handleDelete() {
-    if (!id || !window.confirm('Poistetaanko kuitti pysyvästi?')) return
+    if (!id || !window.confirm(`Poistetaanko ${noun.toLowerCase()} pysyvästi?`)) return
     setDeleting(true)
     try {
       await deleteReceipt(id)
-      navigate('/kuitit', { state: { message: 'Kuitti poistettu.' } })
+      navigate(listUrl, { state: { message: `${noun} poistettu.` } })
     } catch (e) {
       setError(`Poisto epäonnistui: ${(e as Error).message}`)
       setDeleting(false)
@@ -32,11 +36,11 @@ export default function EditReceipt() {
 
   return (
     <section>
-      <Link to="/kuitit" className="back-link">
+      <Link to={listUrl} className="back-link">
         <ArrowLeft size={16} /> Kaikki ostokset
       </Link>
       <div className="page-head">
-        <h1>Muokkaa ostosta</h1>
+        <h1>{receipt?.kind === 'receipt' ? 'Muokkaa kuittia' : 'Muokkaa ostosta'}</h1>
         {receipt && (
           <button type="button" className="btn btn-danger" onClick={handleDelete} disabled={deleting}>
             <Trash2 size={18} /> Poista
@@ -57,7 +61,7 @@ export default function EditReceipt() {
           submitLabel="Tallenna muutokset"
           onSubmit={async (input) => {
             await saveReceipt(input, receipt.id)
-            navigate('/kuitit', { state: { message: 'Muutokset tallennettu.' } })
+            navigate(listUrl, { state: { message: 'Muutokset tallennettu.' } })
           }}
         />
       )}

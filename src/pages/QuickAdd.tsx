@@ -38,6 +38,7 @@ export default function QuickAdd() {
     setBusy(true)
     try {
       await saveReceipt({
+        kind: 'single',
         store,
         purchased_on: date,
         items: [
@@ -50,7 +51,7 @@ export default function QuickAdd() {
           },
         ],
       })
-      navigate('/kuitit', { state: { message: `${name.trim()} lisätty.` } })
+      navigate('/kuitit?nayta=yksittaiset', { state: { message: `${name.trim()} lisätty.` } })
     } catch (err) {
       setError(`Tallennus epäonnistui: ${(err as Error).message}`)
       setBusy(false)
