@@ -101,3 +101,69 @@ export function savingsRate(t: Totals): number {
   const original = t.spent + t.saved
   return original > 0 ? Math.round((t.saved / original) * 100) : 0
 }
+
+/* ---------- Aikavälit ---------- */
+
+export type Period = 'month' | 'year' | 'all'
+
+export const periods: { id: Period; label: string }[] = [
+  { id: 'month', label: 'Tämä kuu' },
+  { id: 'year', label: 'Tämä vuosi' },
+  { id: 'all', label: 'Kaikki' },
+]
+
+export const isPeriod = (v: string | null): v is Period => v === 'month' || v === 'year' || v === 'all'
+
+/** Ostokset valitulta aikaväliltä; "tämä kuu/vuosi" lasketaan kuukaudesta now */
+export function receiptsInPeriod(receipts: Receipt[], period: Period, now: MonthKey): Receipt[] {
+  if (period === 'all') return receipts
+  if (period === 'month') return receiptsInMonth(receipts, now)
+  const year = now.slice(0, 4)
+  return receipts.filter((r) => r.purchased_on.startsWith(year))
+}
+
+/** "marraskuussa 2026" / "vuonna 2026" / "yhteensä" */
+export function periodPhrase(period: Period, now: MonthKey): string {
+  if (period === 'month') return `${monthInessive(now)} ${now.slice(0, 4)}`
+  if (period === 'year') return `vuonna ${now.slice(0, 4)}`
+  return 'yhteensä'
+}
+
+/* ---------- Tuoterivit ---------- */
+
+export type ItemWithReceipt = {
+  receiptId: string
+  name: string
+  store: string | null
+  date: string
+  categoryId: string | null
+  price: number
+  discount: number
+  percent: number | null
+}
+
+export function flattenItems(receipts: Receipt[]): ItemWithReceipt[] {
+  return receipts.flatMap((r) =>
+    r.receipt_items.map((i) => ({
+      receiptId: r.id,
+      name: i.name,
+      store: r.store,
+      date: r.purchased_on,
+      categoryId: i.category_id,
+      price: Number(i.price),
+      discount: Number(i.discount_amount),
+      percent: i.discount_percent == null ? null : Number(i.discount_percent),
+    })),
+  )
+}
+
+/** Suurimmat yksittäiset alennukset euroina */
+export const topDiscounts = (receipts: Receipt[], n: number) =>
+  flattenItems(receipts)
+    .filter((i) => i.discount > 0)
+    .sort((a, b) => b.discount - a.discount)
+    .slice(0, n)
+
+/** Montako tuotetta oli alennuksessa */
+export const discountedCount = (receipts: Receipt[]) =>
+  flattenItems(receipts).filter((i) => i.discount > 0).length

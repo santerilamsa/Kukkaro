@@ -5,18 +5,23 @@ import { monthLabel, monthShortLabel, type MonthKey, type MonthPoint } from '../
 type Props = {
   points: MonthPoint[]
   selected: MonthKey
-  onSelect: (key: MonthKey) => void
+  /** Klikkaus valitsee kuukauden; ilman tätä palkit vain näyttävät luvut */
+  onSelect?: (key: MonthKey) => void
+  /** Kumpaa arvoa palkit kuvaavat */
+  metric?: 'spent' | 'saved'
 }
 
 /**
- * Pystypalkit: menot kuukausittain. Valittu kuukausi korostettu, muut himmeämpiä.
+ * Pystypalkit kuukausittain. Valittu kuukausi korostettu, muut himmeämpiä.
  * Hover/fokus näyttää tarkat luvut, klikkaus valitsee kuukauden.
  */
-export default function MonthChart({ points, selected, onSelect }: Props) {
+export default function MonthChart({ points, selected, onSelect, metric = 'spent' }: Props) {
   const [hover, setHover] = useState<number | null>(null)
-  const max = Math.max(...points.map((p) => p.spent), 0)
+  const value = (p: MonthPoint) => (metric === 'spent' ? p.spent : p.saved)
+  const max = Math.max(...points.map(value), 0)
   const active = hover ?? points.findIndex((p) => p.key === selected)
   const tip = active >= 0 ? points[active] : null
+  const metricName = metric === 'spent' ? 'menot' : 'säästöt'
 
   return (
     <div className="month-chart">
@@ -24,27 +29,28 @@ export default function MonthChart({ points, selected, onSelect }: Props) {
         {tip && (
           <>
             <strong>{monthLabel(tip.key)}</strong>
-            <span>{formatEur(tip.spent)}</span>
-            {tip.saved > 0 && <span className="saved">säästit {formatEur(tip.saved)}</span>}
+            <span>menot {formatEur(tip.spent)}</span>
+            <span className="saved">säästit {formatEur(tip.saved)}</span>
           </>
         )}
       </div>
 
       <div className="month-chart-plot" onMouseLeave={() => setHover(null)}>
         {points.map((p, i) => {
-          const h = max > 0 ? (p.spent / max) * 100 : 0
+          const h = max > 0 ? (value(p) / max) * 100 : 0
           const isSelected = p.key === selected
+          const classes = ['month-bar', isSelected && 'is-selected', hover === i && 'is-hover', !onSelect && 'is-static']
           return (
             <button
               key={p.key}
               type="button"
-              className={`month-bar ${isSelected ? 'is-selected' : ''} ${hover === i ? 'is-hover' : ''}`}
-              aria-label={`${monthLabel(p.key)}: ${formatEur(p.spent)}`}
-              aria-pressed={isSelected}
+              className={classes.filter(Boolean).join(' ')}
+              aria-label={`${monthLabel(p.key)}: ${metricName} ${formatEur(value(p))}`}
+              aria-pressed={onSelect ? isSelected : undefined}
               onMouseEnter={() => setHover(i)}
               onFocus={() => setHover(i)}
               onBlur={() => setHover(null)}
-              onClick={() => onSelect(p.key)}
+              onClick={() => onSelect?.(p.key)}
             >
               <span className="month-bar-area">
                 <span className="month-bar-fill" style={{ height: `${h}%` }} />

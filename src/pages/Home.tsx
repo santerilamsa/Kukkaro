@@ -100,7 +100,14 @@ export default function Home() {
           {cats.length === 0 ? (
             <p className="muted">Ei vielä ostoksia tässä kuussa.</p>
           ) : (
-            <CategoryBars rows={cats.slice(0, 6)} />
+            <>
+              <CategoryBars rows={cats.slice(0, 6)} total={t.spent} />
+              {cats.length > 6 && (
+                <p className="muted hint">
+                  + {cats.length - 6} {cats.length - 6 === 1 ? 'muu ryhmä' : 'muuta ryhmää'}
+                </p>
+              )}
+            </>
           )}
         </div>
 

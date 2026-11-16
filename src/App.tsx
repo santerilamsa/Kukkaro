@@ -4,6 +4,7 @@ import { useAuth } from './auth/useAuth'
 import Layout from './components/Layout'
 import { supabaseConfigured } from './lib/supabase'
 import AddReceipt from './pages/AddReceipt'
+import Categories from './pages/Categories'
 import EditReceipt from './pages/EditReceipt'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -11,6 +12,7 @@ import MonthSummary from './pages/MonthSummary'
 import Placeholder from './pages/Placeholder'
 import QuickAdd from './pages/QuickAdd'
 import Receipts from './pages/Receipts'
+import Savings from './pages/Savings'
 import Settings from './pages/Settings'
 
 function AppRoutes() {
@@ -41,14 +43,8 @@ function AppRoutes() {
         <Route path="lisaa" element={<AddReceipt />} />
         <Route path="lisaa-yksi" element={<QuickAdd />} />
         <Route path="kuukaudet" element={<MonthSummary />} />
-        <Route
-          path="saastot"
-          element={<Placeholder title="Säästöt" text="Alennuksista syntyneet säästöt tulevat tähän." />}
-        />
-        <Route
-          path="tuoteryhmat"
-          element={<Placeholder title="Tuoteryhmät" text="Menot tuoteryhmittäin tulevat tähän." />}
-        />
+        <Route path="saastot" element={<Savings />} />
+        <Route path="tuoteryhmat" element={<Categories />} />
         <Route path="asetukset" element={<Settings />} />
         <Route path="*" element={<Placeholder title="Sivua ei löytynyt" text="Valitse sivu valikosta." />} />
       </Route>
