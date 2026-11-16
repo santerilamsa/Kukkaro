@@ -1494,3 +1494,35 @@ a.btn {
   border: 1px solid var(--border);
   border-radius: 10px;
 }
+
+/* ---------- Puhelimen turva-alueet (lovi, kotipalkki) kotinäytöltä avattuna ---------- */
+.topbar {
+  height: calc(56px + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  padding-left: max(8px, env(safe-area-inset-left));
+  padding-right: max(8px, env(safe-area-inset-right));
+}
+
+.sidebar {
+  padding-top: calc(24px + env(safe-area-inset-top));
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  padding-left: max(16px, env(safe-area-inset-left));
+}
+
+@media (max-width: 959px) {
+  .content {
+    padding-bottom: calc(48px + env(safe-area-inset-bottom));
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+}
+
+.auth-page {
+  padding-top: calc(48px + env(safe-area-inset-top));
+}
+
+/* Ei sinistä välähdystä napautettaessa, ei tekstin suurennusta vaakatasossa */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
