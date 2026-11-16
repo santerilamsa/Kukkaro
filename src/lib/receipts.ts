@@ -6,6 +6,9 @@ export type ReceiptItem = {
   id?: string
   name: string
   category_id: string | null
+  /** Kappaletta tai kiloa; oletus 1 */
+  quantity: number
+  /** Rivin maksettu summa (määrä × kappalehinta, alennus vähennetty) */
   price: number
   discount_amount: number
   discount_percent: number | null
@@ -47,7 +50,7 @@ export async function fetchCategories(): Promise<Category[]> {
 }
 
 const receiptSelect =
-  'id, store, purchased_on, total, source, kind, receipt_items (id, name, category_id, price, discount_amount, discount_percent)'
+  'id, store, purchased_on, total, source, kind, receipt_items (id, name, category_id, quantity, price, discount_amount, discount_percent)'
 
 export async function fetchReceipts(): Promise<Receipt[]> {
   return check(
@@ -108,3 +111,53 @@ export async function deleteReceipt(id: string): Promise<void> {
 
 export const savedOf = (r: Receipt) =>
   r.receipt_items.reduce((sum, i) => sum + Number(i.discount_amount), 0)
+
+/* ---------- Ehdotukset lomakkeisiin ---------- */
+
+export type Suggestions = {
+  /** Aiemmin käytetyt kaupat, useimmin käytetty ensin */
+  stores: string[]
+  /** Aiemmin ostetut tuotteet: nimi ja viimeksi käytetty tuoteryhmä */
+  products: { name: string; categoryId: string | null }[]
+}
+
+const key = (s: string) => s.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fi')
+
+/** Kaupat ja tuotteet aiemmista ostoksista, jotta niitä ei tarvitse kirjoittaa uudelleen. */
+export async function fetchSuggestions(): Promise<Suggestions> {
+  const [receipts, items] = await Promise.all([
+    db().from('receipts').select('store').not('store', 'is', null),
+    db()
+      .from('receipt_items')
+      .select('name, category_id, created_at')
+      .order('created_at', { ascending: false })
+      .limit(2000),
+  ])
+  const storeRows = check(receipts) as { store: string }[]
+  const itemRows = check(items) as { name: string; category_id: string | null }[]
+
+  const storeCounts = new Map<string, { name: string; count: number }>()
+  for (const { store } of storeRows) {
+    if (!store.trim()) continue
+    const k = key(store)
+    const s = storeCounts.get(k) ?? { name: store.trim(), count: 0 }
+    s.count++
+    storeCounts.set(k, s)
+  }
+
+  // Uusin ensin, joten ensimmäinen osuma on viimeksi käytetty nimi ja ryhmä
+  const products = new Map<string, { name: string; categoryId: string | null }>()
+  for (const i of itemRows) {
+    const k = key(i.name)
+    if (k && !products.has(k)) products.set(k, { name: i.name.trim(), categoryId: i.category_id })
+  }
+
+  return {
+    stores: [...storeCounts.values()].sort((a, b) => b.count - a.count).map((s) => s.name),
+    products: [...products.values()].sort((a, b) => a.name.localeCompare(b.name, 'fi')),
+  }
+}
+
+/** Löytääkö tuotteen aiemmista ostoksista (kirjainkoosta riippumatta) */
+export const findProduct = (s: Suggestions | null, name: string) =>
+  s?.products.find((p) => key(p.name) === key(name))

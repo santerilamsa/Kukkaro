@@ -137,6 +137,8 @@ export type ItemWithReceipt = {
   store: string | null
   date: string
   categoryId: string | null
+  quantity: number
+  /** Rivin maksettu summa */
   price: number
   discount: number
   percent: number | null
@@ -150,6 +152,7 @@ export function flattenItems(receipts: Receipt[]): ItemWithReceipt[] {
       store: r.store,
       date: r.purchased_on,
       categoryId: i.category_id,
+      quantity: Number(i.quantity) > 0 ? Number(i.quantity) : 1,
       price: Number(i.price),
       discount: Number(i.discount_amount),
       percent: i.discount_percent == null ? null : Number(i.discount_percent),
@@ -212,12 +215,15 @@ export type PricePoint = {
   receiptId: string
   date: string
   store: string | null
-  /** Maksettu hinta */
+  /** Maksettu kappale-/kilohinta */
   price: number
-  /** Hinta ilman alennusta (maksettu + alennus) */
+  /** Kappalehinta ilman alennusta */
   normal: number
+  /** Alennus kappaletta kohden */
   discount: number
   percent: number | null
+  /** Montako ostettiin kerralla */
+  quantity: number
 }
 
 export type ProductHistory = {
@@ -245,10 +251,12 @@ export function productHistories(receipts: Receipt[]): ProductHistory[] {
           receiptId: i.receiptId,
           date: i.date,
           store: i.store,
-          price: i.price,
-          normal: round2(i.price + i.discount),
-          discount: i.discount,
+          // Vertailu kappalehinnoilla: 2 × 1,19 € on edelleen 1,19 €/kpl
+          price: round2(i.price / i.quantity),
+          normal: round2((i.price + i.discount) / i.quantity),
+          discount: round2(i.discount / i.quantity),
           percent: i.percent,
+          quantity: i.quantity,
         }))
         .sort((a, b) => a.date.localeCompare(b.date))
       const prices = points.map((p) => p.price)

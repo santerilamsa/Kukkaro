@@ -1,33 +1,66 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
-import { amountToInput, formatEur, parseAmount, parseDiscount, todayIso } from '../lib/format'
-import { fetchCategories, type Category, type Receipt, type ReceiptInput } from '../lib/receipts'
+import {
+  amountToInput,
+  formatEur,
+  parseAmount,
+  parseDiscount,
+  parseQuantity,
+  quantityToInput,
+  todayIso,
+} from '../lib/format'
+import {
+  fetchCategories,
+  fetchSuggestions,
+  findProduct,
+  type Category,
+  type Receipt,
+  type ReceiptInput,
+  type Suggestions,
+} from '../lib/receipts'
+import { QuantityStepper, StoreField } from './FormFields'
 
 type ItemDraft = {
   key: number
   name: string
   categoryId: string
+  quantity: string
+  /** Kappalehinta (maksettu) */
   price: string
+  /** Koko rivin alennus: euroina tai prosentteina */
   discount: string
 }
 
 let nextKey = 1
-const emptyItem = (): ItemDraft => ({ key: nextKey++, name: '', categoryId: '', price: '', discount: '' })
+const emptyItem = (): ItemDraft => ({
+  key: nextKey++,
+  name: '',
+  categoryId: '',
+  quantity: '1',
+  price: '',
+  discount: '',
+})
 
 function draftFromReceipt(r: Receipt): ItemDraft[] {
-  return r.receipt_items.map((i) => ({
-    key: nextKey++,
-    name: i.name,
-    categoryId: i.category_id ?? '',
-    price: amountToInput(Number(i.price)),
-    discount:
-      i.discount_percent != null
-        ? `${String(Number(i.discount_percent)).replace('.', ',')} %`
-        : Number(i.discount_amount) > 0
-          ? amountToInput(Number(i.discount_amount))
-          : '',
-  }))
+  return r.receipt_items.map((i) => {
+    const qty = Number(i.quantity) > 0 ? Number(i.quantity) : 1
+    return {
+      key: nextKey++,
+      name: i.name,
+      categoryId: i.category_id ?? '',
+      quantity: quantityToInput(qty),
+      price: amountToInput(Number(i.price) / qty),
+      discount:
+        i.discount_percent != null
+          ? `${String(Number(i.discount_percent)).replace('.', ',')} %`
+          : Number(i.discount_amount) > 0
+            ? amountToInput(Number(i.discount_amount))
+            : '',
+    }
+  })
 }
+
+const round2 = (n: number) => Math.round(n * 100) / 100
 
 type Props = {
   initial?: Receipt
@@ -37,6 +70,7 @@ type Props = {
 
 export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
   const [categories, setCategories] = useState<Category[]>([])
+  const [suggestions, setSuggestions] = useState<Suggestions | null>(null)
   const [store, setStore] = useState(initial?.store ?? '')
   const [date, setDate] = useState(initial?.purchased_on ?? todayIso())
   const [items, setItems] = useState<ItemDraft[]>(() =>
@@ -49,19 +83,34 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
     fetchCategories()
       .then(setCategories)
       .catch((e: Error) => setError(`Tuoteryhmien haku epäonnistui: ${e.message}`))
+    // Ehdotukset ovat vain apu: virhe ei estä lomakkeen käyttöä
+    fetchSuggestions()
+      .then(setSuggestions)
+      .catch(() => setSuggestions({ stores: [], products: [] }))
   }, [])
 
   const update = (key: number, patch: Partial<ItemDraft>) =>
     setItems((list) => list.map((i) => (i.key === key ? { ...i, ...patch } : i)))
 
-  // Rivien tulkinta: hinta ja alennus euroina, virheet rivikohtaisesti
+  /** Tuttu tuote: täytetään viimeksi käytetty tuoteryhmä, jos sitä ei ole vielä valittu */
+  const changeName = (draft: ItemDraft, name: string) => {
+    const known = findProduct(suggestions, name)
+    update(draft.key, {
+      name,
+      ...(known?.categoryId && !draft.categoryId ? { categoryId: known.categoryId } : {}),
+    })
+  }
+
+  // Rivien tulkinta: rivin summa = määrä × kappalehinta, alennus koskee koko riviä
   const parsed = items.map((i) => {
-    const price = parseAmount(i.price)
-    const discount = parseDiscount(i.discount, price)
-    return { draft: i, price, discount }
+    const quantity = parseQuantity(i.quantity)
+    const unit = parseAmount(i.price)
+    const lineTotal = unit !== null && quantity !== null ? round2(unit * quantity) : null
+    const discount = parseDiscount(i.discount, lineTotal)
+    return { draft: i, quantity, unit, lineTotal, discount }
   })
   const filled = parsed.filter((p) => p.draft.name.trim() || p.draft.price.trim())
-  const total = filled.reduce((s, p) => s + (p.price ?? 0), 0)
+  const total = filled.reduce((s, p) => s + (p.lineTotal ?? 0), 0)
   const saved = filled.reduce((s, p) => s + (p.discount?.amount ?? 0), 0)
 
   async function handleSubmit(e: FormEvent) {
@@ -72,7 +121,8 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
     for (const p of filled) {
       const label = p.draft.name.trim() || 'Nimetön tuote'
       if (!p.draft.name.trim()) return setError('Jokaisella tuotteella pitää olla nimi.')
-      if (p.price === null) return setError(`Tarkista hinta: ${label}`)
+      if (p.quantity === null) return setError(`Tarkista määrä: ${label} (esim. 2 tai 0,5)`)
+      if (p.unit === null) return setError(`Tarkista hinta: ${label}`)
       if (p.discount === null) return setError(`Tarkista alennus: ${label} (esim. 1,50 tai 30 %)`)
     }
 
@@ -84,7 +134,8 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
         items: filled.map((p) => ({
           name: p.draft.name.trim(),
           category_id: p.draft.categoryId || null,
-          price: p.price!,
+          quantity: p.quantity!,
+          price: p.lineTotal!,
           discount_amount: p.discount!.amount,
           discount_percent: p.discount!.percent,
         })),
@@ -98,14 +149,7 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
   return (
     <form className="receipt-form" onSubmit={handleSubmit}>
       <div className="card form-grid">
-        <label className="field">
-          <span>Kauppa</span>
-          <input
-            value={store}
-            onChange={(e) => setStore(e.target.value)}
-            placeholder="esim. K-Market Keskusta"
-          />
-        </label>
+        <StoreField value={store} onChange={setStore} stores={suggestions?.stores ?? []} />
         <label className="field">
           <span>Päivämäärä</span>
           <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
@@ -117,24 +161,33 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
         <div className="item-head" aria-hidden="true">
           <span>Tuote</span>
           <span>Tuoteryhmä</span>
-          <span>Hinta €</span>
+          <span>Määrä</span>
+          <span>Hinta €/kpl</span>
           <span>Alennus</span>
           <span />
         </div>
 
+        <datalist id="product-suggestions">
+          {suggestions?.products.map((p) => (
+            <option key={p.name} value={p.name} />
+          ))}
+        </datalist>
+
         <ul className="item-list">
-          {parsed.map(({ draft, price, discount }, index) => (
+          {parsed.map(({ draft, quantity, unit, lineTotal, discount }, index) => (
             <li key={draft.key} className="item-row">
               <label className="field item-name">
                 <span className="item-label">Tuote</span>
                 <input
+                  list="product-suggestions"
+                  autoComplete="off"
                   value={draft.name}
-                  onChange={(e) => update(draft.key, { name: e.target.value })}
+                  onChange={(e) => changeName(draft, e.target.value)}
                   placeholder="esim. Jauheliha 400 g"
                   aria-label={`Tuote ${index + 1}`}
                 />
               </label>
-              <label className="field">
+              <label className="field item-category">
                 <span className="item-label">Tuoteryhmä</span>
                 <select
                   value={draft.categoryId}
@@ -148,15 +201,24 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
                   ))}
                 </select>
               </label>
+              <QuantityStepper
+                value={draft.quantity}
+                onChange={(v) => update(draft.key, { quantity: v })}
+              />
               <label className="field">
-                <span className="item-label">Hinta €</span>
+                <span className="item-label">Hinta €/kpl</span>
                 <input
                   inputMode="decimal"
                   value={draft.price}
                   onChange={(e) => update(draft.key, { price: e.target.value })}
                   placeholder="0,00"
-                  aria-invalid={draft.price.trim() !== '' && price === null}
+                  aria-invalid={draft.price.trim() !== '' && unit === null}
                 />
+                {quantity !== null && quantity !== 1 && lineTotal !== null && (
+                  <small className="muted">
+                    {quantityToInput(quantity)} × {formatEur(unit!)} = {formatEur(lineTotal)}
+                  </small>
+                )}
               </label>
               <label className="field">
                 <span className="item-label">Alennus</span>
@@ -188,7 +250,8 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
           <Plus size={18} /> Lisää tuote
         </button>
         <p className="hint muted">
-          Hinta on kuitilla maksettu hinta. Alennuksen voi kirjoittaa euroina (1,50) tai prosentteina (30 %).
+          Hinta on yhden kappaleen (tai kilon) maksettu hinta. Jos ostit useamman saman tuotteen,
+          nosta määrää. Alennus koskee koko riviä: euroina (1,50) tai prosentteina (30 %).
         </p>
       </div>
 

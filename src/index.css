@@ -568,11 +568,11 @@ a.btn {
 }
 
 /* Leveällä näytöllä tuotteet ovat taulukkona */
-@media (min-width: 760px) {
+@media (min-width: 1180px) {
   .item-head,
   .item-row {
     display: grid;
-    grid-template-columns: 2.2fr 1.4fr 0.9fr 1fr 44px;
+    grid-template-columns: 2fr 1.3fr 116px 0.9fr 1fr 44px;
     gap: 10px;
     align-items: start;
   }
@@ -589,6 +589,7 @@ a.btn {
   }
 
   .item-row .item-name,
+  .item-row .item-category,
   .item-row .item-remove {
     grid-column: auto;
   }
@@ -599,7 +600,7 @@ a.btn {
     padding: 0;
   }
 
-  .item-label {
+  .item-row .item-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1324,4 +1325,99 @@ a.btn {
 .table-link:hover {
   color: var(--accent);
   text-decoration: underline;
+}
+
+/* Mobiilissa tuoteryhmä koko leveydelle tuotenimen alle */
+@media (max-width: 1179px) {
+  .item-row .item-category {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Kauppavalinta ja määrä ---------- */
+.store-field > label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.chip {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: #3a423e;
+}
+
+.chip.is-selected {
+  color: var(--accent);
+  font-weight: 600;
+  background: var(--accent-soft);
+  border-color: rgb(79 201 138 / 0.5);
+}
+
+.stepper {
+  display: flex;
+  align-items: stretch;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.stepper:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.stepper button:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.stepper button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.field .stepper input {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 0;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.field .stepper input:focus {
+  outline: none;
+}
+
+.stepper:has(input[aria-invalid='true']) {
+  border-color: var(--danger);
 }

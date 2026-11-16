@@ -45,3 +45,14 @@ export function parseDiscount(input: string, paidPrice: number | null): Discount
 
 /** Numero lomakkeen tekstikenttään: 4.5 → "4,50" */
 export const amountToInput = (n: number) => n.toFixed(2).replace('.', ',')
+
+/** Määrä: "2" / "0,5" / "1,25 kg" → 2 / 0.5 / 1.25. Tyhjä → 1. Virheellinen tai ≤ 0 → null */
+export function parseQuantity(input: string): number | null {
+  const cleaned = input.replace(/kg|kpl/gi, '').replace(/\s/g, '').replace(',', '.')
+  if (cleaned === '') return 1
+  const n = Number(cleaned)
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 1000) / 1000 : null
+}
+
+/** Määrä lomakkeen kenttään: 1 → "1", 0.5 → "0,5" */
+export const quantityToInput = (n: number) => String(Number(n)).replace('.', ',')

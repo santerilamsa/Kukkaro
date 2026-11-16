@@ -1,7 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { formatEur, parseAmount, parseDiscount, todayIso } from '../lib/format'
-import { fetchCategories, saveReceipt, type Category } from '../lib/receipts'
+import { QuantityStepper, StoreField } from '../components/FormFields'
+import {
+  formatEur,
+  parseAmount,
+  parseDiscount,
+  parseQuantity,
+  quantityToInput,
+  todayIso,
+} from '../lib/format'
+import {
+  fetchCategories,
+  fetchSuggestions,
+  findProduct,
+  saveReceipt,
+  type Category,
+  type Suggestions,
+} from '../lib/receipts'
+
+const round2 = (n: number) => Math.round(n * 100) / 100
 
 /**
  * Yksittäinen ostos ilman koko kuittia. Tallentuu yhden rivin kuittina,
@@ -10,8 +27,10 @@ import { fetchCategories, saveReceipt, type Category } from '../lib/receipts'
 export default function QuickAdd() {
   const navigate = useNavigate()
   const [categories, setCategories] = useState<Category[]>([])
+  const [suggestions, setSuggestions] = useState<Suggestions | null>(null)
   const [name, setName] = useState('')
   const [categoryId, setCategoryId] = useState('')
+  const [quantity, setQuantity] = useState('1')
   const [price, setPrice] = useState('')
   const [discount, setDiscount] = useState('')
   const [date, setDate] = useState(todayIso())
@@ -23,16 +42,29 @@ export default function QuickAdd() {
     fetchCategories()
       .then(setCategories)
       .catch((e: Error) => setError(`Tuoteryhmien haku epäonnistui: ${e.message}`))
+    fetchSuggestions()
+      .then(setSuggestions)
+      .catch(() => setSuggestions({ stores: [], products: [] }))
   }, [])
 
-  const parsedPrice = parseAmount(price)
-  const parsedDiscount = parseDiscount(discount, parsedPrice)
+  /** Tuttu tuote: täytetään viimeksi käytetty tuoteryhmä */
+  function changeName(value: string) {
+    setName(value)
+    const known = findProduct(suggestions, value)
+    if (known?.categoryId && !categoryId) setCategoryId(known.categoryId)
+  }
+
+  const qty = parseQuantity(quantity)
+  const unit = parseAmount(price)
+  const lineTotal = unit !== null && qty !== null ? round2(unit * qty) : null
+  const parsedDiscount = parseDiscount(discount, lineTotal)
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
     if (!name.trim()) return setError('Kirjoita, mitä ostit.')
-    if (parsedPrice === null) return setError('Tarkista hinta (esim. 4,99).')
+    if (qty === null) return setError('Tarkista määrä (esim. 2 tai 0,5).')
+    if (unit === null || lineTotal === null) return setError('Tarkista hinta (esim. 4,99).')
     if (parsedDiscount === null) return setError('Tarkista alennus (esim. 1,50 tai 30 %).')
 
     setBusy(true)
@@ -45,7 +77,8 @@ export default function QuickAdd() {
           {
             name: name.trim(),
             category_id: categoryId || null,
-            price: parsedPrice,
+            quantity: qty,
+            price: lineTotal,
             discount_amount: parsedDiscount.amount,
             discount_percent: parsedDiscount.percent,
           },
@@ -70,22 +103,36 @@ export default function QuickAdd() {
         <label className="field quick-wide">
           <span>Mitä ostit?</span>
           <input
+            list="product-suggestions"
+            autoComplete="off"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => changeName(e.target.value)}
             placeholder="esim. Kahvi, bensa, lounas"
             autoFocus
           />
+          <datalist id="product-suggestions">
+            {suggestions?.products.map((p) => (
+              <option key={p.name} value={p.name} />
+            ))}
+          </datalist>
         </label>
 
+        <QuantityStepper value={quantity} onChange={setQuantity} />
+
         <label className="field">
-          <span>Hinta €</span>
+          <span>Hinta €/kpl</span>
           <input
             inputMode="decimal"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             placeholder="0,00"
-            aria-invalid={price.trim() !== '' && parsedPrice === null}
+            aria-invalid={price.trim() !== '' && unit === null}
           />
+          {qty !== null && qty !== 1 && lineTotal !== null && (
+            <small className="muted">
+              {quantityToInput(qty)} × {formatEur(unit!)} = {formatEur(lineTotal)}
+            </small>
+          )}
         </label>
 
         <label className="field">
@@ -113,15 +160,19 @@ export default function QuickAdd() {
           </select>
         </label>
 
-        <label className="field">
+        <label className="field quick-wide">
           <span>Päivämäärä</span>
           <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
 
-        <label className="field quick-wide">
-          <span>Kauppa (valinnainen)</span>
-          <input value={store} onChange={(e) => setStore(e.target.value)} placeholder="esim. Prisma" />
-        </label>
+        <div className="quick-wide">
+          <StoreField
+            value={store}
+            onChange={setStore}
+            stores={suggestions?.stores ?? []}
+            label="Kauppa (valinnainen)"
+          />
+        </div>
 
         {error && (
           <p className="alert alert-error quick-wide" role="alert">
