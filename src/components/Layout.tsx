@@ -11,6 +11,8 @@ import {
   ReceiptText,
   ScanLine,
   Settings,
+  Store,
+  TrendingUp,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -29,7 +31,14 @@ const navSections: NavSection[] = [
     items: [
       { to: '/lisaa', label: 'Lisää kuitti', icon: ScanLine },
       { to: '/lisaa-yksi', label: 'Yksittäinen ostos', icon: CirclePlus },
+    ],
+  },
+  {
+    title: 'Selaa',
+    items: [
       { to: '/kuitit', label: 'Kaikki ostokset', icon: ReceiptText },
+      { to: '/kaupat', label: 'Kaupat', icon: Store },
+      { to: '/hinnat', label: 'Hintaseuranta', icon: TrendingUp },
     ],
   },
   {
@@ -73,7 +82,10 @@ export default function Layout() {
   }, [open])
 
   const current =
-    navSections.flatMap((s) => s.items).find((i) => i.to === location.pathname)?.label ?? ''
+    navSections
+      .flatMap((s) => s.items)
+      .find((i) => i.to === location.pathname || (i.to !== '/' && location.pathname.startsWith(`${i.to}/`)))
+      ?.label ?? ''
 
   return (
     <div className="shell">
@@ -124,7 +136,7 @@ export default function Layout() {
               <ul>
                 {section.items.map(({ to, label, icon: Icon }) => (
                   <li key={to}>
-                    <NavLink to={to} end className="nav-item" onClick={() => setOpen(false)}>
+                    <NavLink to={to} end={to === '/'} className="nav-item" onClick={() => setOpen(false)}>
                       <Icon size={19} strokeWidth={1.75} />
                       <span>{label}</span>
                     </NavLink>

@@ -167,3 +167,100 @@ export const topDiscounts = (receipts: Receipt[], n: number) =>
 /** Montako tuotetta oli alennuksessa */
 export const discountedCount = (receipts: Receipt[]) =>
   flattenItems(receipts).filter((i) => i.discount > 0).length
+
+/* ---------- Kaupat ---------- */
+
+/** Kaupan / tuotteen nimen vertailuavain: pienet kirjaimet, ylimääräiset välit pois */
+export const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fi')
+
+/** Yleisin kirjoitusasu samalle avaimelle (esim. "K-Market" vs "k-market") */
+function mostCommon(names: string[]): string {
+  const counts = new Map<string, number>()
+  for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1)
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0]
+}
+
+export type StoreSummary = Totals & {
+  key: string
+  name: string
+  lastVisit: string
+  receipts: Receipt[]
+}
+
+/** Kaupat, joissa on käyty: eniten rahaa ensin. Ilman kauppaa olevat jätetään pois. */
+export function storeSummaries(receipts: Receipt[]): StoreSummary[] {
+  const groups = new Map<string, Receipt[]>()
+  for (const r of receipts) {
+    if (!r.store?.trim()) continue
+    const k = nameKey(r.store)
+    groups.set(k, [...(groups.get(k) ?? []), r])
+  }
+  return [...groups.entries()]
+    .map(([key, list]) => ({
+      key,
+      name: mostCommon(list.map((r) => r.store!.trim())),
+      lastVisit: list.reduce((max, r) => (r.purchased_on > max ? r.purchased_on : max), ''),
+      receipts: [...list].sort((a, b) => b.purchased_on.localeCompare(a.purchased_on)),
+      ...totalsOf(list),
+    }))
+    .sort((a, b) => b.spent - a.spent)
+}
+
+/* ---------- Hintaseuranta ---------- */
+
+export type PricePoint = {
+  receiptId: string
+  date: string
+  store: string | null
+  /** Maksettu hinta */
+  price: number
+  /** Hinta ilman alennusta (maksettu + alennus) */
+  normal: number
+  discount: number
+  percent: number | null
+}
+
+export type ProductHistory = {
+  key: string
+  name: string
+  /** Vanhin ensin */
+  points: PricePoint[]
+  min: number
+  max: number
+  avg: number
+  last: PricePoint
+}
+
+export function productHistories(receipts: Receipt[]): ProductHistory[] {
+  const groups = new Map<string, ItemWithReceipt[]>()
+  for (const i of flattenItems(receipts)) {
+    if (!i.name.trim()) continue
+    const k = nameKey(i.name)
+    groups.set(k, [...(groups.get(k) ?? []), i])
+  }
+  return [...groups.entries()]
+    .map(([key, items]) => {
+      const points = items
+        .map((i) => ({
+          receiptId: i.receiptId,
+          date: i.date,
+          store: i.store,
+          price: i.price,
+          normal: round2(i.price + i.discount),
+          discount: i.discount,
+          percent: i.percent,
+        }))
+        .sort((a, b) => a.date.localeCompare(b.date))
+      const prices = points.map((p) => p.price)
+      return {
+        key,
+        name: mostCommon(items.map((i) => i.name.trim())),
+        points,
+        min: Math.min(...prices),
+        max: Math.max(...prices),
+        avg: round2(prices.reduce((s, p) => s + p, 0) / prices.length),
+        last: points[points.length - 1],
+      }
+    })
+    .sort((a, b) => b.points.length - a.points.length || b.last.date.localeCompare(a.last.date))
+}

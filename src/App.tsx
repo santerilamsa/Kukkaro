@@ -10,10 +10,14 @@ import Home from './pages/Home'
 import Login from './pages/Login'
 import MonthSummary from './pages/MonthSummary'
 import Placeholder from './pages/Placeholder'
+import Prices from './pages/Prices'
+import ProductPrice from './pages/ProductPrice'
 import QuickAdd from './pages/QuickAdd'
 import Receipts from './pages/Receipts'
 import Savings from './pages/Savings'
 import Settings from './pages/Settings'
+import StoreDetail from './pages/StoreDetail'
+import Stores from './pages/Stores'
 
 function AppRoutes() {
   const { session, loading } = useAuth()
@@ -43,6 +47,10 @@ function AppRoutes() {
         <Route path="lisaa" element={<AddReceipt />} />
         <Route path="lisaa-yksi" element={<QuickAdd />} />
         <Route path="kuukaudet" element={<MonthSummary />} />
+        <Route path="kaupat" element={<Stores />} />
+        <Route path="kaupat/:kauppa" element={<StoreDetail />} />
+        <Route path="hinnat" element={<Prices />} />
+        <Route path="hinnat/:tuote" element={<ProductPrice />} />
         <Route path="saastot" element={<Savings />} />
         <Route path="tuoteryhmat" element={<Categories />} />
         <Route path="asetukset" element={<Settings />} />
