@@ -20,6 +20,15 @@
       rel="stylesheet"
     />
     <meta name="theme-color" content="#12141b" />
+    <script>
+      // Teema heti ennen sivun piirtoa, ettei vaalea teema välähdä tummana (ks. src/lib/theme.ts)
+      try {
+        var p = localStorage.getItem('teema') || 'dark'
+        var t = p === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : p
+        document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'
+        if (t === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f3f4f7')
+      } catch (e) {}
+    </script>
     <title>Ostostenseuranta</title>
   </head>
   <body>
