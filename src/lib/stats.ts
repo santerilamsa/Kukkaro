@@ -272,3 +272,43 @@ export function productHistories(receipts: Receipt[]): ProductHistory[] {
     })
     .sort((a, b) => b.points.length - a.points.length || b.last.date.localeCompare(a.last.date))
 }
+
+/* ---------- Budjetti ---------- */
+
+export type BudgetStatus = {
+  budget: number
+  spent: number
+  /** Jäljellä (negatiivinen = ylitetty) */
+  remaining: number
+  /** Käytetty osuus 0–1+ */
+  used: number
+  /** Vain kuluvalle kuulle: päiviä jäljellä tänään mukaan lukien */
+  daysLeft: number | null
+  /** Vain kuluvalle kuulle: paljonko voi käyttää per päivä loppukuun */
+  perDay: number | null
+  /** Vain kuluvalle kuulle: arvio kuun lopun menoista nykyisellä tahdilla */
+  forecast: number | null
+}
+
+const daysInMonth = (key: MonthKey) => {
+  const [y, m] = key.split('-').map(Number)
+  return new Date(y, m, 0).getDate()
+}
+
+/** Budjetin tilanne kuukaudelle. today = "YYYY-MM-DD" (kuluva päivä). */
+export function budgetStatus(budget: number, spent: number, month: MonthKey, today: string): BudgetStatus {
+  const remaining = round2(budget - spent)
+  const base = { budget, spent, remaining, used: budget > 0 ? spent / budget : 0 }
+  if (monthKeyOf(today) !== month) return { ...base, daysLeft: null, perDay: null, forecast: null }
+
+  const day = Number(today.slice(8, 10))
+  const total = daysInMonth(month)
+  const daysLeft = total - day + 1
+  return {
+    ...base,
+    daysLeft,
+    perDay: remaining > 0 ? round2(remaining / daysLeft) : 0,
+    // Ensimmäisinä päivinä arvio heittelee liikaa, joten se näytetään vasta viikon jälkeen
+    forecast: day >= 7 ? round2((spent / day) * total) : null,
+  }
+}

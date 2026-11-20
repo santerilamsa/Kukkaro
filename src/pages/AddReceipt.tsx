@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { Camera, ImageUp, RotateCcw } from 'lucide-react'
+import CropStep from '../components/CropStep'
 import ReceiptForm from '../components/ReceiptForm'
 import { formatEur, todayIso } from '../lib/format'
 import { readReceiptImage, type OcrProgress } from '../lib/ocr'
@@ -35,6 +36,7 @@ function toDraft(parsed: ParsedReceipt, suggestions: Suggestions | null): Receip
 
 type Scan =
   | { state: 'idle' }
+  | { state: 'cropping'; file: File }
   | { state: 'reading'; progress: OcrProgress }
   | { state: 'done'; parsed: ParsedReceipt; text: string; draft: Receipt; key: number }
   | { state: 'error'; message: string }
@@ -56,10 +58,16 @@ export default function AddReceipt() {
   // Vapautetaan esikatselukuvan muisti
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview])
 
-  async function onFile(e: ChangeEvent<HTMLInputElement>) {
+  // Kuvan valinnan jälkeen ensin rajaus, sitten luku
+  function onFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
+    setPreview(null)
+    setScan({ state: 'cropping', file })
+  }
+
+  async function readImage(file: File) {
     setPreview(URL.createObjectURL(file))
     setScan({ state: 'reading', progress: { status: 'Valmistellaan kuvaa…', progress: 0 } })
     try {
@@ -103,7 +111,7 @@ export default function AddReceipt() {
             type="button"
             className="btn btn-primary"
             onClick={() => cameraInput.current?.click()}
-            disabled={scan.state === 'reading'}
+            disabled={scan.state === 'reading' || scan.state === 'cropping'}
           >
             <Camera size={18} /> Ota kuva
           </button>
@@ -111,11 +119,11 @@ export default function AddReceipt() {
             type="button"
             className="btn"
             onClick={() => fileInput.current?.click()}
-            disabled={scan.state === 'reading'}
+            disabled={scan.state === 'reading' || scan.state === 'cropping'}
           >
             <ImageUp size={18} /> Valitse kuva
           </button>
-          {scan.state !== 'idle' && scan.state !== 'reading' && (
+          {(scan.state === 'done' || scan.state === 'error') && (
             <button type="button" className="btn btn-link" onClick={reset}>
               <RotateCcw size={16} /> Tyhjennä
             </button>
@@ -124,6 +132,10 @@ export default function AddReceipt() {
         {/* Kaksi kenttää: capture avaa puhelimessa suoraan kameran */}
         <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
         <input ref={fileInput} type="file" accept="image/*" hidden onChange={onFile} />
+
+        {scan.state === 'cropping' && (
+          <CropStep file={scan.file} onCancel={reset} onConfirm={readImage} />
+        )}
 
         {scan.state === 'reading' && (
           <div className="scan-progress" role="status">

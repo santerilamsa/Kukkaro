@@ -15,9 +15,12 @@ import {
   totalsOf,
 } from '../lib/stats'
 import { useShoppingData } from '../lib/useShoppingData'
+import { useBudget } from '../lib/useBudget'
+import BudgetCard from '../components/BudgetCard'
 
 export default function Home() {
   const { receipts, categories, error } = useShoppingData()
+  const budget = useBudget()
   const month = currentMonthKey()
   const prev = shiftMonth(month, -1)
 
@@ -88,6 +91,8 @@ export default function Home() {
           Kuukausiyhteenveto <ChevronRight size={16} />
         </Link>
       </div>
+
+      {budget !== null && <BudgetCard budget={budget} spent={t.spent} month={month} />}
 
       <div className="home-columns">
         <div className="card">

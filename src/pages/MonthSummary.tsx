@@ -19,11 +19,14 @@ import {
   totalsOf,
 } from '../lib/stats'
 import { useShoppingData } from '../lib/useShoppingData'
+import { useBudget } from '../lib/useBudget'
+import BudgetCard from '../components/BudgetCard'
 
 const isMonthKey = (v: string | null): v is string => !!v && /^\d{4}-(0[1-9]|1[0-2])$/.test(v)
 
 export default function MonthSummary() {
   const { receipts, categories, error } = useShoppingData()
+  const budget = useBudget()
   const [params, setParams] = useSearchParams()
   const now = currentMonthKey()
   const kk = params.get('kk')
@@ -135,6 +138,8 @@ export default function MonthSummary() {
           </table>
         </details>
       </div>
+
+      {budget !== null && <BudgetCard budget={budget} spent={t.spent} month={month} />}
 
       <div className="home-columns">
         <div className="card">

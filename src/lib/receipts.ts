@@ -163,3 +163,27 @@ export async function fetchSuggestions(): Promise<Suggestions> {
 /** Löytääkö tuotteen aiemmista ostoksista (kirjainkoosta riippumatta) */
 export const findProduct = (s: Suggestions | null, name: string) =>
   s?.products.find((p) => key(p.name) === key(name))
+
+/* ---------- Käyttäjän asetukset ---------- */
+
+/** Kuukausibudjetti euroina, tai null jos budjetti ei ole käytössä */
+export async function fetchMonthlyBudget(): Promise<number | null> {
+  const row = check(
+    await db().from('user_settings').select('monthly_budget').maybeSingle(),
+  ) as { monthly_budget: number | string | null } | null
+  return row?.monthly_budget != null ? Number(row.monthly_budget) : null
+}
+
+/** Asettaa budjetin; null poistaa budjetin käytöstä */
+export async function saveMonthlyBudget(amount: number | null): Promise<void> {
+  const userId = (await db().auth.getSession()).data.session?.user.id
+  if (!userId) throw new Error('Kirjaudu ensin sisään')
+  check(
+    await db()
+      .from('user_settings')
+      .upsert(
+        { user_id: userId, monthly_budget: amount, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id' },
+      ),
+  )
+}
