@@ -7,6 +7,8 @@
  * tekoälyyn (esim. Claude tai Gemini) muuttamatta muuta sovellusta.
  */
 
+import { loadImage } from './loadImage'
+
 export type OcrProgress = { status: string; progress: number }
 
 const statusText: Record<string, string> = {
@@ -25,11 +27,11 @@ const statusText: Record<string, string> = {
  *    oikeissa kuittikuvissa ratkaiseva ero: ilman sitä hintasarake katosi.
  */
 async function prepareImage(file: File, mode: 'bin' | 'flat'): Promise<HTMLCanvasElement> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  const bitmap = await loadImage(file)
   // Kuitit ovat korkeita ja kapeita, joten rajoitetaan pinta-alaa eikä pisintä sivua:
   // pituusraja kutistaisi pitkän kuitin tekstin liian pieneksi luettavaksi.
   let scale = bitmap.width < 1600 ? 1600 / bitmap.width : 1
-  const MAX_PIXELS = 14_000_000
+  const MAX_PIXELS = 8_000_000
   if (bitmap.width * bitmap.height * scale * scale > MAX_PIXELS) {
     scale = Math.sqrt(MAX_PIXELS / (bitmap.width * bitmap.height))
   }
@@ -41,7 +43,7 @@ async function prepareImage(file: File, mode: 'bin' | 'flat'): Promise<HTMLCanva
   canvas.height = H
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(bitmap, 0, 0, W, H)
+  ctx.drawImage(bitmap.image, 0, 0, W, H)
   bitmap.close()
 
   const img = ctx.getImageData(0, 0, W, H)

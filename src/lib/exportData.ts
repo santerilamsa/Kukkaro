@@ -76,8 +76,9 @@ export async function exportJson(): Promise<number> {
 const MONEY = '#,##0.00 "€"'
 const bold = (value: string) => ({ value, fontWeight: 'bold' as const })
 const money = (value: number) => ({ value, type: Number, format: MONEY })
+// UTC-keskiyö: kirjasto laskee Excelin päivän UTC-ajasta, muuten päivä siirtyisi taaksepäin
 const dateCell = (iso: string) => ({
-  value: new Date(`${iso}T00:00:00`),
+  value: new Date(`${iso}T00:00:00Z`),
   type: Date,
   format: 'dd.mm.yyyy',
 })

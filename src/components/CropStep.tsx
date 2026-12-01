@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Check, RotateCw, X } from 'lucide-react'
+import { loadImage } from '../lib/loadImage'
 
 /** Rajaus kuvan suhteellisina koordinaatteina 0–1 */
 type Rect = { x: number; y: number; w: number; h: number }
@@ -21,39 +22,6 @@ async function rotatedCanvas(file: File, turns: number): Promise<HTMLCanvasEleme
   ctx.drawImage(src.image, -src.width / 2, -src.height / 2)
   src.close()
   return c
-}
-
-/**
- * Avaa kuvan. Ensin createImageBitmap (EXIF-kierto huomioiden); jos selain ei onnistu
- * (esim. tietty tiedostomuoto tai asetus), varana tavallinen img-elementti.
- */
-async function loadImage(file: File) {
-  try {
-    return await openImage(file)
-  } catch (err) {
-    // Chrome/Edge eivät avaa iPhonen HEIC-kuvia: muunnetaan JPEG:ksi selaimessa
-    const { isHeic, heicTo } = await import('heic-to')
-    if (!(await isHeic(file))) throw err
-    const jpeg = await heicTo({ blob: file, type: 'image/jpeg', quality: 0.92 })
-    return openImage(new File([jpeg], 'kuva.jpg', { type: 'image/jpeg' }))
-  }
-}
-
-async function openImage(file: File) {
-  try {
-    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
-    return { image: bmp as CanvasImageSource, width: bmp.width, height: bmp.height, close: () => bmp.close() }
-  } catch {
-    const url = URL.createObjectURL(file)
-    try {
-      const img = new Image()
-      img.src = url
-      await img.decode()
-      return { image: img as CanvasImageSource, width: img.naturalWidth, height: img.naturalHeight, close: () => {} }
-    } finally {
-      URL.revokeObjectURL(url)
-    }
-  }
 }
 
 /** Pisin yhtenäinen jakso, jossa arvo on vähintään raja */
@@ -111,6 +79,9 @@ function detectReceipt(canvas: HTMLCanvasElement): Rect | null {
     }
   }
 
+  // Varjossa oleva paperi on tummempaa kuin valoisa, joten raja otetaan Otsua alempaa
+  threshold *= 0.8
+
   const cols = new Array<number>(w).fill(0)
   const rows = new Array<number>(h).fill(0)
   for (let y = 0; y < h; y++)
@@ -119,7 +90,7 @@ function detectReceipt(canvas: HTMLCanvasElement): Rect | null {
         cols[x]++
         rows[y]++
       }
-  const xs = longestRun(cols.map((c) => c / h), 0.45 * Math.max(...cols) / h)
+  const xs = longestRun(cols.map((c) => c / h), 0.3 * Math.max(...cols) / h)
   if (!xs) return null
   // Rivit lasketaan vain löydetyltä paperin leveydeltä
   const rowFrac = new Array<number>(h).fill(0)
@@ -128,10 +99,10 @@ function detectReceipt(canvas: HTMLCanvasElement): Rect | null {
     for (let x = xs[0]; x < xs[1]; x++) if (gray[y * w + x] > threshold) c++
     rowFrac[y] = c / (xs[1] - xs[0])
   }
-  const ys = longestRun(rowFrac, 0.4)
+  const ys = longestRun(rowFrac, 0.3)
   if (!ys) return null
 
-  const pad = 0.01
+  const pad = 0.02
   const x = clamp(xs[0] / w - pad, 0, 1)
   const y = clamp(ys[0] / h - pad, 0, 1)
   const rect = { x, y, w: clamp(xs[1] / w + pad, 0, 1) - x, h: clamp(ys[1] / h + pad, 0, 1) - y }
