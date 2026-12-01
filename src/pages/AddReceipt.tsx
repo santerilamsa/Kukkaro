@@ -39,7 +39,7 @@ type Scan =
   | { state: 'cropping'; file: File }
   | { state: 'reading'; progress: OcrProgress }
   | { state: 'done'; parsed: ParsedReceipt; text: string; draft: Receipt; key: number }
-  | { state: 'error'; message: string }
+  | { state: 'error'; message: string; text?: string }
 
 export default function AddReceipt() {
   const navigate = useNavigate()
@@ -76,6 +76,7 @@ export default function AddReceipt() {
       if (parsed.items.length === 0) {
         setScan({
           state: 'error',
+          text,
           message:
             'Kuvasta ei löytynyt tuotteita. Kokeile ottaa kuva suoraan edestä hyvässä valossa niin, että kuitti täyttää kuvan.',
         })
@@ -172,6 +173,9 @@ export default function AddReceipt() {
             <div className="scan-preview-grid">
               <img src={preview} alt="Kuitin kuva" />
               {done && <pre className="scan-raw">{done.text}</pre>}
+              {scan.state === 'error' && scan.text !== undefined && (
+                <pre className="scan-raw">{scan.text.trim() || '(tekstiä ei luettu lainkaan)'}</pre>
+              )}
             </div>
           </details>
         )}
