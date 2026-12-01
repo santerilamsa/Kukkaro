@@ -26,9 +26,13 @@ const statusText: Record<string, string> = {
  */
 async function prepareImage(file: File): Promise<HTMLCanvasElement> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  const longest = Math.max(bitmap.width, bitmap.height)
+  // Kuitit ovat korkeita ja kapeita, joten rajoitetaan pinta-alaa eikä pisintä sivua:
+  // pituusraja kutistaisi pitkän kuitin tekstin liian pieneksi luettavaksi.
   let scale = bitmap.width < 1600 ? 1600 / bitmap.width : 1
-  if (longest * scale > 3200) scale = 3200 / longest
+  const MAX_PIXELS = 14_000_000
+  if (bitmap.width * bitmap.height * scale * scale > MAX_PIXELS) {
+    scale = Math.sqrt(MAX_PIXELS / (bitmap.width * bitmap.height))
+  }
   const W = Math.round(bitmap.width * scale)
   const H = Math.round(bitmap.height * scale)
 
