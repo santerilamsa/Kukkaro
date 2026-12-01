@@ -4,11 +4,19 @@ import { Camera, ImageUp, RotateCcw } from 'lucide-react'
 import CropStep from '../components/CropStep'
 import ReceiptForm from '../components/ReceiptForm'
 import { formatEur, todayIso } from '../lib/format'
-import { readReceiptImage, type OcrProgress } from '../lib/ocr'
+import { GOOD_ENOUGH, readReceiptImage, type OcrProgress } from '../lib/ocr'
 import { parsedSum, parseReceiptText, type ParsedReceipt } from '../lib/receiptParser'
 import { fetchSuggestions, findProduct, saveReceipt, type Receipt, type Suggestions } from '../lib/receipts'
 
 const round2 = (n: number) => Math.round(n * 100) / 100
+
+/** Lukutuloksen pisteet: tuotteiden määrä, ja täysi bonus jos summa täsmää kuitin loppusummaan */
+function scoreText(text: string): number {
+  const parsed = parseReceiptText(text)
+  if (parsed.items.length === 0) return 0
+  const matches = parsed.total !== null && Math.abs(parsed.total - parsedSum(parsed)) < 0.01
+  return parsed.items.length + (matches ? GOOD_ENOUGH : 0)
+}
 
 /** Jäsennetty kuitti lomakkeen alkutiedoiksi. Tutut tuotteet saavat aiemman tuoteryhmän. */
 function toDraft(parsed: ParsedReceipt, suggestions: Suggestions | null): Receipt {
@@ -71,7 +79,7 @@ export default function AddReceipt() {
     setPreview(URL.createObjectURL(file))
     setScan({ state: 'reading', progress: { status: 'Valmistellaan kuvaa…', progress: 0 } })
     try {
-      const text = await readReceiptImage(file, (progress) => setScan({ state: 'reading', progress }))
+      const text = await readReceiptImage(file, scoreText, (progress) => setScan({ state: 'reading', progress }))
       const parsed = parseReceiptText(text)
       if (parsed.items.length === 0) {
         setScan({

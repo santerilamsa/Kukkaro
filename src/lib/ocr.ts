@@ -24,7 +24,7 @@ const statusText: Record<string, string> = {
  *    keskiarvoon, joten varjot ja epätasainen valo eivät haittaa. Tämä oli
  *    oikeissa kuittikuvissa ratkaiseva ero: ilman sitä hintasarake katosi.
  */
-async function prepareImage(file: File): Promise<HTMLCanvasElement> {
+async function prepareImage(file: File, mode: 'bin' | 'flat'): Promise<HTMLCanvasElement> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   // Kuitit ovat korkeita ja kapeita, joten rajoitetaan pinta-alaa eikä pisintä sivua:
   // pituusraja kutistaisi pitkän kuitin tekstin liian pieneksi luettavaksi.
@@ -71,7 +71,8 @@ async function prepareImage(file: File): Promise<HTMLCanvasElement> {
       const sum =
         integral[y1 * stride + x1] - integral[y0 * stride + x1] - integral[y1 * stride + x0] + integral[y0 * stride + x0]
       const mean = sum / ((x1 - x0) * (y1 - y0))
-      const v = gray[y * W + x] < mean - C ? 0 : 255
+      // bin: musta/valkoinen. flat: harmaa, jossa varjot tasoitettu (jakamalla ympäristön keskiarvolla)
+      const v = mode === 'bin' ? (gray[y * W + x] < mean - C ? 0 : 255) : Math.min(255, (gray[y * W + x] / Math.max(mean, 1)) * 235)
       const o = (y * W + x) * 4
       d[o] = d[o + 1] = d[o + 2] = v
     }
@@ -80,27 +81,54 @@ async function prepareImage(file: File): Promise<HTMLCanvasElement> {
   return canvas
 }
 
-/** Lukee kuitin kuvasta tekstin. onProgress saa suomenkielisen tilan ja edistymisen 0–1. */
+/** Kokeiltavat lukutavat järjestyksessä: ensin nopein ja yleensä paras */
+const attempts: { mode: 'bin' | 'flat'; psm: PSM_MODE }[] = [
+  { mode: 'bin', psm: 'column' },
+  { mode: 'flat', psm: 'column' },
+  { mode: 'bin', psm: 'block' },
+  { mode: 'flat', psm: 'block' },
+]
+type PSM_MODE = 'column' | 'block'
+
+/** Tarpeeksi hyvä tulos, jonka jälkeen muita lukutapoja ei enää kokeilla */
+export const GOOD_ENOUGH = 1000
+
+/**
+ * Lukee kuitin kuvasta tekstin. Kokeilee eri lukutapoja, kunnes score(teksti)
+ * on vähintään GOOD_ENOUGH, ja palauttaa parhaan pistemäärän saaneen tekstin.
+ * onProgress saa suomenkielisen tilan ja edistymisen 0–1.
+ */
 export async function readReceiptImage(
   file: File,
+  score: (text: string) => number,
   onProgress?: (p: OcrProgress) => void,
 ): Promise<string> {
   onProgress?.({ status: 'Valmistellaan kuvaa…', progress: 0 })
-  const canvas = await prepareImage(file)
-
   const { createWorker, PSM } = await import('tesseract.js')
+  let attempt = 0
   const worker = await createWorker('fin', undefined, {
     logger: (m) =>
-      onProgress?.({ status: statusText[m.status] ?? 'Luetaan kuittia…', progress: m.progress ?? 0 }),
+      onProgress?.({
+        status: (statusText[m.status] ?? 'Luetaan kuittia…') + (attempt > 0 ? ` (yritys ${attempt + 1}/${attempts.length})` : ''),
+        progress: m.progress ?? 0,
+      }),
   })
   try {
-    await worker.setParameters({
-      // Kuitti on yksi tekstipalsta; välilyönnit säilytetään hintasarakkeen erottamiseksi
-      tessedit_pageseg_mode: PSM.SINGLE_COLUMN,
-      preserve_interword_spaces: '1',
-    })
-    const { data } = await worker.recognize(canvas)
-    return data.text
+    let best = { text: '', score: -1 }
+    for (attempt = 0; attempt < attempts.length; attempt++) {
+      const a = attempts[attempt]
+      const canvas = await prepareImage(file, a.mode)
+      await worker.setParameters({
+        // Kuitti on yksi tekstipalsta; välilyönnit säilytetään hintasarakkeen erottamiseksi
+        tessedit_pageseg_mode: a.psm === 'column' ? PSM.SINGLE_COLUMN : PSM.SINGLE_BLOCK,
+        preserve_interword_spaces: '1',
+      })
+      const { data } = await worker.recognize(canvas)
+      const s = score(data.text)
+      if (s > best.score) best = { text: data.text, score: s }
+      if (s >= GOOD_ENOUGH) break
+    }
+    return best.text
   } finally {
     await worker.terminate()
   }
