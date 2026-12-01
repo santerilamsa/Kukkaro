@@ -1,0 +1,24 @@
+name: Supabase keep-alive
+
+# Supabasen ilmaisprojekti pausettuu noin viikon käyttämättömyyden jälkeen.
+# Tämä tekee kaksi kertaa viikossa kevyen kyselyn, jotta projekti pysyy hereillä.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1,4' # maanantaisin ja torstaisin
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kysely Supabaseen
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' \
+            "$SUPABASE_URL/rest/v1/receipts?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY")
+          echo "Vastaus: $status"
+          test "$status" = "200"
