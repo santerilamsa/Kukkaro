@@ -55,14 +55,21 @@ export function StoreField({ value, onChange, stores, label = 'Kauppa' }: StoreF
   )
 }
 
+export type Unit = 'kpl' | 'kg'
+
 type QuantityProps = {
   value: string
   onChange: (v: string) => void
+  unit: Unit
+  onUnitChange: (u: Unit) => void
   label?: string
 }
 
-/** Määrä −/+ painikkeilla. Desimaalit (esim. 0,5 kg) voi kirjoittaa suoraan. */
-export function QuantityStepper({ value, onChange, label = 'Määrä' }: QuantityProps) {
+/**
+ * Määrä: kappaleet −/+ painikkeilla, tai kilot (esim. 1,432) suoraan kirjoittaen.
+ * Yksikkö vaihdetaan kpl/kg-valitsimella; se vaikuttaa vain lomakkeen kenttiin.
+ */
+export function QuantityStepper({ value, onChange, unit, onUnitChange, label = 'Määrä' }: QuantityProps) {
   const n = parseQuantity(value)
   const step = (delta: number) => {
     const base = n ?? 1
@@ -73,22 +80,46 @@ export function QuantityStepper({ value, onChange, label = 'Määrä' }: Quantit
   return (
     <div className="field">
       <span className="item-label">{label}</span>
-      <div className="stepper">
-        <button type="button" aria-label="Vähennä määrää" onClick={() => step(-1)} disabled={n !== null && n <= 1}>
-          <Minus size={16} />
-        </button>
+      <div className="unit-toggle" role="group" aria-label="Yksikkö">
+        {(['kpl', 'kg'] as const).map((u) => (
+          <button
+            key={u}
+            type="button"
+            className={`chip ${unit === u ? 'is-selected' : ''}`}
+            aria-pressed={unit === u}
+            onClick={() => onUnitChange(u)}
+          >
+            {u}
+          </button>
+        ))}
+      </div>
+      {unit === 'kg' ? (
         <input
           inputMode="decimal"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          aria-label={label}
+          aria-label={`${label} (kg)`}
           aria-invalid={n === null}
-          placeholder="1"
+          placeholder="esim. 1,432"
         />
-        <button type="button" aria-label="Lisää määrää" onClick={() => step(1)}>
-          <Plus size={16} />
-        </button>
-      </div>
+      ) : (
+        <div className="stepper">
+          <button type="button" aria-label="Vähennä määrää" onClick={() => step(-1)} disabled={n !== null && n <= 1}>
+            <Minus size={16} />
+          </button>
+          <input
+            inputMode="decimal"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            aria-label={label}
+            aria-invalid={n === null}
+            placeholder="1"
+          />
+          <button type="button" aria-label="Lisää määrää" onClick={() => step(1)}>
+            <Plus size={16} />
+          </button>
+        </div>
+      )}
     </div>
   )
 }

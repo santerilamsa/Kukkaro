@@ -18,14 +18,16 @@ import {
   type ReceiptInput,
   type Suggestions,
 } from '../lib/receipts'
-import { QuantityStepper, StoreField } from './FormFields'
+import { QuantityStepper, StoreField, type Unit } from './FormFields'
 
 type ItemDraft = {
   key: number
   name: string
   categoryId: string
   quantity: string
-  /** Kappalehinta (maksettu) */
+  /** kpl: hinta €/kpl; kg: hinta €/kg ja määrä kiloina (vain lomakkeen näkymä, ei tallenneta) */
+  unit: Unit
+  /** Yksikköhinta (maksettu): €/kpl tai €/kg */
   price: string
   /** Koko rivin alennus: euroina tai prosentteina */
   discount: string
@@ -42,6 +44,7 @@ const emptyItem = (): ItemDraft => ({
   name: '',
   categoryId: '',
   quantity: '1',
+  unit: 'kpl',
   price: '',
   discount: '',
 })
@@ -54,6 +57,8 @@ function draftFromReceipt(r: Receipt): ItemDraft[] {
       name: i.name,
       categoryId: i.category_id ?? '',
       quantity: quantityToInput(qty),
+      // Murtoluku (esim. 1,432) on lähes varmasti punnittu tuote
+      unit: Number.isInteger(qty) ? 'kpl' : 'kg',
       price: amountToInput(Number(i.price) / qty),
       exactTotal: Number(i.price),
       discount:
@@ -173,7 +178,7 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
           <span>Tuote</span>
           <span>Tuoteryhmä</span>
           <span>Määrä</span>
-          <span>Hinta €/kpl</span>
+          <span>Hinta €/kpl tai €/kg</span>
           <span>Alennus</span>
           <span />
         </div>
@@ -213,11 +218,13 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
                 </select>
               </label>
               <QuantityStepper
+                unit={draft.unit}
+                onUnitChange={(unit) => update(draft.key, { unit, exactTotal: undefined })}
                 value={draft.quantity}
                 onChange={(v) => update(draft.key, { quantity: v, exactTotal: undefined })}
               />
               <label className="field">
-                <span className="item-label">Hinta €/kpl</span>
+                <span className="item-label">Hinta €/{draft.unit}</span>
                 <input
                   inputMode="decimal"
                   value={draft.price}
@@ -225,9 +232,10 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
                   placeholder="0,00"
                   aria-invalid={draft.price.trim() !== '' && unit === null}
                 />
-                {quantity !== null && quantity !== 1 && lineTotal !== null && (
+                {quantity !== null && (quantity !== 1 || draft.unit === 'kg') && lineTotal !== null && (
                   <small className="muted">
-                    {quantityToInput(quantity)} × {formatEur(unit!)} = {formatEur(lineTotal)}
+                    {quantityToInput(quantity)}
+                    {draft.unit === 'kg' ? ' kg' : ''} × {formatEur(unit!)} = {formatEur(lineTotal)}
                   </small>
                 )}
               </label>
@@ -261,8 +269,9 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
           <Plus size={18} /> Lisää tuote
         </button>
         <p className="hint muted">
-          Hinta on yhden kappaleen (tai kilon) maksettu hinta. Jos ostit useamman saman tuotteen,
-          nosta määrää. Alennus koskee koko riviä: euroina (1,50) tai prosentteina (30 %).
+          Valitse tuotteelle kpl tai kg. Kappaletuotteessa hinta on yhden kappaleen hinta ja määrä
+          kappaleita. Punnitussa tuotteessa (esim. banaani) hinta on kilohinta ja määrä kilot, esim.
+          1,432. Alennus koskee koko riviä: euroina (1,50) tai prosentteina (30 %).
         </p>
       </div>
 

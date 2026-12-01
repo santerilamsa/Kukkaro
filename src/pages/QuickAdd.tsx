@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { QuantityStepper, StoreField } from '../components/FormFields'
+import { QuantityStepper, StoreField, type Unit } from '../components/FormFields'
 import {
   formatEur,
   parseAmount,
@@ -31,6 +31,7 @@ export default function QuickAdd() {
   const [name, setName] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [quantity, setQuantity] = useState('1')
+  const [unitKind, setUnitKind] = useState<Unit>('kpl')
   const [price, setPrice] = useState('')
   const [discount, setDiscount] = useState('')
   const [date, setDate] = useState(todayIso())
@@ -117,10 +118,10 @@ export default function QuickAdd() {
           </datalist>
         </label>
 
-        <QuantityStepper value={quantity} onChange={setQuantity} />
+        <QuantityStepper value={quantity} onChange={setQuantity} unit={unitKind} onUnitChange={setUnitKind} />
 
         <label className="field">
-          <span>Hinta €/kpl</span>
+          <span>Hinta €/{unitKind}</span>
           <input
             inputMode="decimal"
             value={price}
@@ -128,9 +129,10 @@ export default function QuickAdd() {
             placeholder="0,00"
             aria-invalid={price.trim() !== '' && unit === null}
           />
-          {qty !== null && qty !== 1 && lineTotal !== null && (
+          {qty !== null && (qty !== 1 || unitKind === 'kg') && lineTotal !== null && (
             <small className="muted">
-              {quantityToInput(qty)} × {formatEur(unit!)} = {formatEur(lineTotal)}
+              {quantityToInput(qty)}
+              {unitKind === 'kg' ? ' kg' : ''} × {formatEur(unit!)} = {formatEur(lineTotal)}
             </small>
           )}
         </label>

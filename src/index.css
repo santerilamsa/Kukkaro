@@ -1727,3 +1727,14 @@ html {
 .budget-status {
   margin-top: 12px;
 }
+
+/* kpl / kg -valitsin tuoterivillä */
+.unit-toggle {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+.unit-toggle .chip {
+  padding: 0.15rem 0.7rem;
+  font-size: 0.8rem;
+}
