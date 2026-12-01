@@ -29,6 +29,18 @@ async function rotatedCanvas(file: File, turns: number): Promise<HTMLCanvasEleme
  */
 async function loadImage(file: File) {
   try {
+    return await openImage(file)
+  } catch (err) {
+    // Chrome/Edge eivät avaa iPhonen HEIC-kuvia: muunnetaan JPEG:ksi selaimessa
+    const { isHeic, heicTo } = await import('heic-to')
+    if (!(await isHeic(file))) throw err
+    const jpeg = await heicTo({ blob: file, type: 'image/jpeg', quality: 0.92 })
+    return openImage(new File([jpeg], 'kuva.jpg', { type: 'image/jpeg' }))
+  }
+}
+
+async function openImage(file: File) {
+  try {
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
     return { image: bmp as CanvasImageSource, width: bmp.width, height: bmp.height, close: () => bmp.close() }
   } catch {
