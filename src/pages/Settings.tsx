@@ -1,6 +1,7 @@
 import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { signOut, useAuth } from '../auth/useAuth'
 import BudgetSettings from '../components/BudgetSettings'
+import ExportSettings from '../components/ExportSettings'
 import { useTheme, type ThemePref } from '../lib/theme'
 
 const themes: { id: ThemePref; label: string; icon: LucideIcon }[] = [
@@ -42,6 +43,8 @@ export default function Settings() {
       </div>
 
       <BudgetSettings />
+
+      <ExportSettings />
 
       <div className="card">
         <div className="card-label">Tili</div>
