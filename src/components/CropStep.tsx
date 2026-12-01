@@ -10,17 +10,38 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 /** Piirtää kuvan kanvakselle käännettynä (0/90/180/270 astetta) */
 async function rotatedCanvas(file: File, turns: number): Promise<HTMLCanvasElement> {
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  const src = await loadImage(file)
   const sideways = turns % 2 === 1
   const c = document.createElement('canvas')
-  c.width = sideways ? bmp.height : bmp.width
-  c.height = sideways ? bmp.width : bmp.height
+  c.width = sideways ? src.height : src.width
+  c.height = sideways ? src.width : src.height
   const ctx = c.getContext('2d')!
   ctx.translate(c.width / 2, c.height / 2)
   ctx.rotate((turns * Math.PI) / 2)
-  ctx.drawImage(bmp, -bmp.width / 2, -bmp.height / 2)
-  bmp.close()
+  ctx.drawImage(src.image, -src.width / 2, -src.height / 2)
+  src.close()
   return c
+}
+
+/**
+ * Avaa kuvan. Ensin createImageBitmap (EXIF-kierto huomioiden); jos selain ei onnistu
+ * (esim. tietty tiedostomuoto tai asetus), varana tavallinen img-elementti.
+ */
+async function loadImage(file: File) {
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
+    return { image: bmp as CanvasImageSource, width: bmp.width, height: bmp.height, close: () => bmp.close() }
+  } catch {
+    const url = URL.createObjectURL(file)
+    try {
+      const img = new Image()
+      img.src = url
+      await img.decode()
+      return { image: img as CanvasImageSource, width: img.naturalWidth, height: img.naturalHeight, close: () => {} }
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  }
 }
 
 type Props = {
@@ -40,6 +61,7 @@ export default function CropStep({ file, onCancel, onConfirm }: Props) {
   const [url, setUrl] = useState<string | null>(null)
   const [rect, setRect] = useState<Rect>({ x: 0.04, y: 0.04, w: 0.92, h: 0.92 })
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
 
@@ -47,15 +69,30 @@ export default function CropStep({ file, onCancel, onConfirm }: Props) {
   useEffect(() => {
     let cancelled = false
     let objectUrl: string | null = null
-    rotatedCanvas(file, turns).then((c) => {
-      if (cancelled) return
-      setCanvas(c)
-      c.toBlob((b) => {
-        if (!b || cancelled) return
-        objectUrl = URL.createObjectURL(b)
-        setUrl(objectUrl)
-      }, 'image/jpeg', 0.85)
-    })
+    rotatedCanvas(file, turns)
+      .then((c) => {
+        if (cancelled) return
+        setCanvas(c)
+        // Esikatselu pienempänä: koko kuvan koodaus hidastaa tai kaataa puhelimessa
+        const k = Math.min(1, 1600 / Math.max(c.width, c.height))
+        const p = document.createElement('canvas')
+        p.width = Math.max(1, Math.round(c.width * k))
+        p.height = Math.max(1, Math.round(c.height * k))
+        p.getContext('2d')!.drawImage(c, 0, 0, p.width, p.height)
+        p.toBlob(
+          (b) => {
+            if (cancelled) return
+            if (!b) return setError('Kuvan esikatselua ei voitu tehdä.')
+            objectUrl = URL.createObjectURL(b)
+            setUrl(objectUrl)
+          },
+          'image/jpeg',
+          0.85,
+        )
+      })
+      .catch((err: Error) => {
+        if (!cancelled) setError(`Kuvaa ei voitu avata (${err.message || 'tuntematon virhe'}). Kokeile toista kuvaa tai kuvaa JPEG-muodossa.`)
+      })
     return () => {
       cancelled = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
@@ -129,7 +166,13 @@ export default function CropStep({ file, onCancel, onConfirm }: Props) {
       </p>
 
       <div className="crop-area" ref={box} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag}>
-        {url ? <img src={url} alt="Kuitin kuva rajattavaksi" draggable={false} /> : <div className="crop-loading muted">Ladataan kuvaa…</div>}
+        {url ? (
+          <img src={url} alt="Kuitin kuva rajattavaksi" draggable={false} />
+        ) : error ? (
+          <div className="crop-loading alert alert-error">{error}</div>
+        ) : (
+          <div className="crop-loading muted">Ladataan kuvaa…</div>
+        )}
         {url && (
           <div
             className="crop-rect"
