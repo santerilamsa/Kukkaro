@@ -1,17 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import { translateAuthError } from '../lib/authErrors'
 
 type Mode = 'login' | 'signup'
-
-// Supabasen englanninkieliset virheet suomeksi
-function translateError(message: string): string {
-  if (message.includes('Invalid login credentials')) return 'Väärä sähköposti tai salasana.'
-  if (message.includes('Email not confirmed')) return 'Vahvista ensin sähköpostiosoitteesi sähköpostiin tulleesta linkistä.'
-  if (message.includes('User already registered')) return 'Tällä sähköpostilla on jo tili. Kirjaudu sisään.'
-  if (message.includes('Password should be at least')) return 'Salasanan pitää olla vähintään 6 merkkiä.'
-  if (message.toLowerCase().includes('rate limit')) return 'Liian monta yritystä. Odota hetki ja yritä uudelleen.'
-  return message
-}
 
 export default function Login() {
   const [mode, setMode] = useState<Mode>('login')
@@ -30,7 +21,7 @@ export default function Login() {
 
     if (mode === 'login') {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) setError(translateError(error.message))
+      if (error) setError(translateAuthError(error.message))
     } else {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -39,7 +30,7 @@ export default function Login() {
         // Supabasen sallittujen uudelleenohjausosoitteiden listaan
         options: { emailRedirectTo: `${window.location.origin}${window.location.pathname}` },
       })
-      if (error) setError(translateError(error.message))
+      if (error) setError(translateAuthError(error.message))
       else if (!data.session) {
         setInfo('Tili luotu! Vahvista sähköpostiosoitteesi sähköpostiin tulleesta linkistä ja kirjaudu sitten sisään.')
         setMode('login')

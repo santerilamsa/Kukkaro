@@ -1,0 +1,13 @@
+// Supabasen englanninkieliset virheet suomeksi
+export function translateAuthError(message: string): string {
+  if (message.includes('Invalid login credentials')) return 'Väärä sähköposti tai salasana.'
+  if (message.includes('Email not confirmed')) return 'Vahvista ensin sähköpostiosoitteesi sähköpostiin tulleesta linkistä.'
+  if (message.includes('User already registered')) return 'Tällä sähköpostilla on jo tili. Kirjaudu sisään.'
+  if (message.includes('Password should be at least')) return 'Salasanan pitää olla vähintään 6 merkkiä.'
+  if (message.toLowerCase().includes('rate limit')) return 'Liian monta yritystä. Odota hetki ja yritä uudelleen.'
+  // Verkkovirheen teksti riippuu selaimesta: Chrome, Safari ja Firefox
+  if (/failed to fetch|load failed|networkerror/i.test(message)) {
+    return 'Yhteys palvelimeen epäonnistui. Tarkista verkkoyhteys ja yritä uudelleen.'
+  }
+  return 'Jokin meni vikaan. Yritä hetken kuluttua uudelleen.'
+}
