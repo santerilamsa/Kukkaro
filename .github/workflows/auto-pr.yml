@@ -1,0 +1,49 @@
+name: Automaattinen pull request
+
+# Avaa pull requestin, kun muuhun kuin main-haaraan pushataan eikä haaralla ole avointa PR:ää.
+# Avoin PR päivittyy uusista pusheista itsestään.
+# Vaatii asetuksen: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+
+on:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: auto-pr-${{ github.ref }}
+
+jobs:
+  pull-request:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Avaa pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          # Haaran nimi ympäristömuuttujana, ettei sitä tulkita komentona
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          open=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq length)
+          if [ "$open" != "0" ]; then
+            echo "Avoin pull request on jo olemassa."
+            exit 0
+          fi
+
+          ahead=$(gh api "repos/$GH_REPO/compare/main...$BRANCH" --jq .ahead_by)
+          if [ "$ahead" = "0" ]; then
+            echo "Haarassa ei ole uusia commiteja mainiin verrattuna."
+            exit 0
+          fi
+
+          title=$(gh api "repos/$GH_REPO/compare/main...$BRANCH" --jq '.commits[0].commit.message | split("\n")[0]')
+          body=$(gh api "repos/$GH_REPO/compare/main...$BRANCH" --jq '.commits[] | "- " + (.commit.message | split("\n")[0])')
+
+          create() {
+            gh pr create --base main --head "$BRANCH" --title "$title" --body "$body" "$@"
+          }
+          # Luonnoksena, ettei keskeneräistä yhdistetä vahingossa.
+          # Kaikissa GitHub-tilauksissa yksityinen repo ei tue luonnoksia.
+          create --draft || create

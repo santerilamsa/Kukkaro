@@ -1,9 +1,9 @@
 name: CI
 
+# Ajetaan jokaisesta pushista kaikissa haaroissa. pull_request-käynnistin ei riitä, koska
+# auto-pr.yml:n avaama pull request ei käynnistä muita workflow'ita.
 on:
   push:
-    branches: [main]
-  pull_request:
 
 jobs:
   build:
