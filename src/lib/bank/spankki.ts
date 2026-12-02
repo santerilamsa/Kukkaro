@@ -1,3 +1,4 @@
+import { PAGE_BREAK } from './lines'
 import type { Balance, BankTransaction, Statement } from './types'
 
 /*
@@ -25,6 +26,9 @@ const CARD = /^\d{6}\*+\d{4}\b/
 /** Otsikot, joiden seuraavalla rivillä on arvo, jota ei tallenneta (tilinumerot, viitteet). */
 const SKIP_WITH_VALUE = new Set(['MAKSAJAN VIITE', 'ARKISTOINTITUNNUS', 'IBAN', 'BIC', 'SAAJAN TILINUMERO'])
 
+/** Tilinumero viestin seassa: maakoodi, tarkiste ja numeroryhmät */
+const IBAN = /\b[A-Z]{2}\d{2}(?: ?\d{4}){3,}(?: ?\d{1,3})?/g
+
 const isoDate = (day: string, month: string, year: string) => `20${year}-${month}-${day}`
 
 /** "1.527,38" tai "1 527,38" + etumerkki → -1527.38 */
@@ -50,11 +54,13 @@ function splitTail(text: string, expected: number | null) {
 }
 
 /** Keskeneräinen tapahtuma, jonka lisärivejä vielä luetaan. */
-type Draft = { tx: BankTransaction; details: string[]; card: boolean; skipNext: boolean }
+type Draft = { tx: BankTransaction; details: string[]; card: boolean; skipNext: boolean; newPage: boolean }
 
 function finish({ tx, details, card }: Draft): BankTransaction {
+  // Tilinumeroita ei tallenneta, vaikka sellainen eksyisi viestiriville
+  const message = details.join(' ').replace(IBAN, '').replace(/\s+/g, ' ').trim()
   // Korttiostossa lisärivit vain toistavat kaupan nimen
-  return { ...tx, message: card || details.length === 0 ? null : details.join(' ') }
+  return { ...tx, message: card || !message ? null : message }
 }
 
 export const looksLikeSPankki = (lines: string[]) =>
@@ -76,6 +82,10 @@ export function parseSPankki(lines: string[]): Statement {
   for (const raw of lines) {
     const line = raw.replace(/\s+/g, ' ').trim()
     if (!line) continue
+    if (line === PAGE_BREAK) {
+      if (draft) draft.newPage = true
+      continue
+    }
 
     const booking = line.match(BOOKING)
     const balance = line.match(BALANCE)
@@ -110,11 +120,16 @@ export function parseSPankki(lines: string[]): Statement {
         archiveId: start[1],
         bank: 'spankki',
       }
-      draft = { tx, details: [], card: false, skipNext: false }
+      draft = { tx, details: [], card: false, skipNext: false, newPage: false }
       continue
     }
 
     if (!draft) continue
+    // Uuden sivun alussa on otsakkeita: tapahtuma jatkuu vain tapahtumalajin tai korttirivin kohdalta
+    if (draft.newPage) {
+      if (!(CARD.test(line) || (draft.tx.type === null && TYPE.test(line)))) continue
+      draft.newPage = false
+    }
     if (draft.skipNext) draft.skipNext = false
     else if (SKIP_WITH_VALUE.has(line)) draft.skipNext = true
     else if (draft.tx.type === null && TYPE.test(line)) draft.tx.type = line.match(TYPE)![1]

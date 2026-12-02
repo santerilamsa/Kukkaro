@@ -30,15 +30,24 @@ describe('säännöt', () => {
   })
 
   it('koskee saman hakusanan tapahtumia mutta ei sanan osia', () => {
-    expect(transactionsForRule(all, [], 'ABC').map((t) => t.id)).toEqual(['1', '2', '3'])
+    expect(transactionsForRule(all, [], 'ABC', 'l').map((t) => t.id)).toEqual(['1', '2', '3'])
   })
 
   it('antaa tarkemman vanhan säännön voittaa', () => {
-    expect(transactionsForRule(all, [{ keyword: 'abc kauppa' }], 'ABC').map((t) => t.id)).toEqual(['1', '2'])
+    expect(transactionsForRule(all, [{ keyword: 'abc kauppa' }], 'ABC', 'l').map((t) => t.id)).toEqual(['1', '2'])
+  })
+
+  it('ei vaihda käsin muuhun kategoriaan korjattua', () => {
+    const list = [
+      { ...all[0], categoryId: 'muu', manual: true },
+      { ...all[1], categoryId: 'l', manual: true },
+      { ...all[2], categoryId: 'muu' },
+    ]
+    expect(transactionsForRule(list, [], 'ABC', 'l').map((t) => t.id)).toEqual(['2', '3'])
   })
 
   it('korvaa saman hakusanan vanhan säännön', () => {
-    expect(transactionsForRule(all, [{ keyword: 'abc' }], 'ABC')).toHaveLength(3)
+    expect(transactionsForRule(all, [{ keyword: 'abc' }], 'ABC', 'l')).toHaveLength(3)
   })
 })
 

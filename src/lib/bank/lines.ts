@@ -17,3 +17,34 @@ export function piecesToLines(pieces: TextPiece[], tolerance = 2): string[] {
       .join(' '),
   )
 }
+
+/** Merkkirivi sivujen välissä, jotta jäsennin tietää sivun vaihtuneen */
+export const PAGE_BREAK = '<<SIVUNVAIHTO>>'
+
+/** Tapahtumien rakennerivit, joita ei koskaan tulkita alatunnisteeksi */
+const STRUCTURE = /^\d{18} |^\d{4} |^KIRJAUSPÄIVÄ|SALDO|\*{4}/
+
+const shape = (line: string) => line.replace(/\d+/g, '#')
+
+/** Montako riviä kahden sivun lopussa on samoja (numerot saavat erota, esim. sivunumero) */
+function sharedTail(a: string[], b: string[]) {
+  let n = 0
+  while (n < a.length && n < b.length) {
+    const line = a[a.length - 1 - n]
+    if (STRUCTURE.test(line) || shape(line) !== shape(b[b.length - 1 - n])) break
+    n++
+  }
+  return n
+}
+
+/**
+ * Yhdistää sivujen rivit: sivuilla toistuvat alatunnisteet poistetaan, ettei niiden
+ * teksti päädy sivun viimeisen tapahtuman viestiin, ja sivujen väliin merkitään vaihto.
+ */
+export function joinPages(pages: string[][]): string[] {
+  return pages.flatMap((page, i) => {
+    const footer = Math.max(0, ...pages.map((other, j) => (i === j ? 0 : sharedTail(page, other))))
+    const body = page.slice(0, page.length - footer)
+    return i === 0 ? body : [PAGE_BREAK, ...body]
+  })
+}

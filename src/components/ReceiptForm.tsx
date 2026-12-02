@@ -78,9 +78,11 @@ type Props = {
   initial?: Receipt
   submitLabel: string
   onSubmit: (input: ReceiptInput) => Promise<void>
+  /** Kertoo, onko käyttäjä muuttanut lomaketta sen avaamisen jälkeen */
+  onDirtyChange?: (dirty: boolean) => void
 }
 
-export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
+export default function ReceiptForm({ initial, submitLabel, onSubmit, onDirtyChange }: Props) {
   const [categories, setCategories] = useState<Category[]>([])
   const [suggestions, setSuggestions] = useState<Suggestions | null>(null)
   const [store, setStore] = useState(initial?.store ?? '')
@@ -90,6 +92,10 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [opened] = useState(() => ({ store, date, items }))
+  const dirty = store !== opened.store || date !== opened.date || items !== opened.items
+
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange])
 
   useEffect(() => {
     fetchCategories()
