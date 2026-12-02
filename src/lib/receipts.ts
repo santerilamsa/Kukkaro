@@ -1,4 +1,4 @@
-import { supabase } from './supabase'
+import { check, db } from './db'
 
 export type Category = { id: string; name: string }
 
@@ -35,16 +35,6 @@ export type ReceiptInput = {
   store: string
   purchased_on: string
   items: Omit<ReceiptItem, 'id'>[]
-}
-
-function db() {
-  if (!supabase) throw new Error('Supabasea ei ole määritetty')
-  return supabase
-}
-
-function check<T>(result: { data: T | null; error: { message: string } | null }): T {
-  if (result.error) throw new Error(result.error.message)
-  return result.data as T
 }
 
 export async function fetchCategories(): Promise<Category[]> {
