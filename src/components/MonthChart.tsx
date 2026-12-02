@@ -23,6 +23,11 @@ export default function MonthChart({ points, selected, onSelect, metric = 'spent
   const tip = active >= 0 ? points[active] : null
   const metricName = metric === 'spent' ? 'menot' : 'säästöt'
 
+  // Pelkistä nollista ei piirry palkkeja: tyhjän alueen sijaan lyhyt selitys
+  if (max === 0) {
+    return <p className="muted">Ei {metric === 'spent' ? 'menoja' : 'säästöjä'} viimeisen 12 kuukauden ajalta.</p>
+  }
+
   return (
     <div className="month-chart">
       <div className="month-chart-tip" aria-live="polite">

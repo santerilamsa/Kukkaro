@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchReceipts, saveReceipt, type ReceiptInput } from './receipts'
+import { fetchReceipts, fetchSuggestions, saveReceipt, type ReceiptInput } from './receipts'
 
 const db = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }))
 
@@ -48,6 +48,34 @@ describe('fetchReceipts', () => {
   it('välittää virheen', async () => {
     server(10, 1000).mockResolvedValue({ data: null as never, count: null, error: { message: 'katkos' } as never })
     await expect(fetchReceipts()).rejects.toThrow('katkos')
+  })
+})
+
+describe('fetchSuggestions', () => {
+  it('lukee kaupat yli 1000 rivin rajan ja enintään 2000 tuoteriviä', async () => {
+    const rows = { receipts: 1500, receipt_items: 5000 }
+    const fetched = { receipts: 0, receipt_items: 0 }
+    db.from.mockReset().mockImplementation((table: keyof typeof rows) => {
+      const query = {
+        select: () => query,
+        not: () => query,
+        order: () => query,
+        range: async (from: number, to: number) => {
+          const data = Array.from({ length: Math.max(0, Math.min(to + 1, from + 1000, rows[table]) - from) }, (_, i) => ({
+            store: `Kauppa ${from + i}`,
+            name: `Tuote ${from + i}`,
+            category_id: null,
+          }))
+          fetched[table] += data.length
+          return { data, error: null, count: null }
+        },
+      }
+      return query
+    })
+    const s = await fetchSuggestions()
+    expect(s.stores).toHaveLength(1500)
+    expect(s.products).toHaveLength(2000)
+    expect(fetched.receipt_items).toBe(2000)
   })
 })
 

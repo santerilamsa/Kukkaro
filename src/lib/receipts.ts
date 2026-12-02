@@ -57,24 +57,34 @@ const receiptSelect =
 /** Supabase palauttaa oletuksena enintään näin monta riviä yhdellä haulla */
 const PAGE_SIZE = 1000
 
-/** Kaikki kuitit, uusin ensin. Haetaan sivuittain, jotta vanhimmat eivät jää pois. */
-export async function fetchReceipts(): Promise<Receipt[]> {
-  const all: Receipt[] = []
+type PageResult = { data: unknown; error: { message: string } | null; count?: number | null }
+
+/** Hakee rivit sivuittain, kunnes kaikki (tai enintään `max`) on saatu */
+async function fetchPages<T>(query: (from: number, to: number) => PromiseLike<PageResult>, max = Infinity) {
+  const all: T[] = []
   for (;;) {
-    const result = await db()
+    const size = Math.min(PAGE_SIZE, max - all.length)
+    const result = await query(all.length, all.length + size - 1)
+    const page = check(result) as T[]
+    all.push(...page)
+    // Kokonaismäärä kertoo lopun myös, jos palvelimen sivuraja on PAGE_SIZE:a pienempi
+    const done = result.count != null ? all.length >= result.count : page.length < size
+    if (done || page.length === 0 || all.length >= max) return all
+  }
+}
+
+/** Kaikki kuitit, uusin ensin. Haetaan sivuittain, jotta vanhimmat eivät jää pois. */
+export function fetchReceipts(): Promise<Receipt[]> {
+  return fetchPages<Receipt>((from, to) =>
+    db()
       .from('receipts')
       .select(receiptSelect, { count: 'exact' })
       .order('purchased_on', { ascending: false })
       .order('created_at', { ascending: false })
       // Yksikäsitteinen järjestys, ettei sama rivi osu kahdelle sivulle
       .order('id')
-      .range(all.length, all.length + PAGE_SIZE - 1)
-    const page = check(result) as Receipt[]
-    all.push(...page)
-    // Kokonaismäärä kertoo lopun myös, jos palvelimen sivuraja on PAGE_SIZE:a pienempi
-    const done = result.count != null ? all.length >= result.count : page.length < PAGE_SIZE
-    if (done || page.length === 0) return all
-  }
+      .range(from, to),
+  )
 }
 
 export async function fetchReceipt(id: string): Promise<Receipt> {
@@ -122,16 +132,22 @@ const key = (s: string) => s.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fi')
 
 /** Kaupat ja tuotteet aiemmista ostoksista, jotta niitä ei tarvitse kirjoittaa uudelleen. */
 export async function fetchSuggestions(): Promise<Suggestions> {
-  const [receipts, items] = await Promise.all([
-    db().from('receipts').select('store').not('store', 'is', null),
-    db()
-      .from('receipt_items')
-      .select('name, category_id, created_at')
-      .order('created_at', { ascending: false })
-      .limit(2000),
+  const [storeRows, itemRows] = await Promise.all([
+    fetchPages<{ store: string }>((from, to) =>
+      db().from('receipts').select('store', { count: 'exact' }).not('store', 'is', null).order('id').range(from, to),
+    ),
+    // Tuotenimiin riittävät uusimmat rivit
+    fetchPages<{ name: string; category_id: string | null }>(
+      (from, to) =>
+        db()
+          .from('receipt_items')
+          .select('name, category_id, created_at')
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      2000,
+    ),
   ])
-  const storeRows = check(receipts) as { store: string }[]
-  const itemRows = check(items) as { name: string; category_id: string | null }[]
 
   const storeCounts = new Map<string, { name: string; count: number }>()
   for (const { store } of storeRows) {
