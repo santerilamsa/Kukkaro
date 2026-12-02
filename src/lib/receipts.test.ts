@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { saveReceipt, type ReceiptInput } from './receipts'
+import { fetchReceipts, saveReceipt, type ReceiptInput } from './receipts'
 
 const db = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }))
 
@@ -11,6 +11,45 @@ const input: ReceiptInput = {
   purchased_on: '2026-12-02',
   items: [item, { ...item, name: 'Leipä', price: 2.2 }],
 }
+
+describe('fetchReceipts', () => {
+  /** Jäljittelee palvelinta, jossa on `total` kuittia ja sivuraja `maxRows` */
+  function server(total: number, maxRows: number, withCount = true) {
+    const range = vi.fn(async (from: number, to: number) => ({
+      data: Array.from({ length: Math.max(0, Math.min(to + 1, from + maxRows, total) - from) }, (_, i) => ({
+        id: String(from + i),
+      })),
+      count: withCount ? total : null,
+      error: null,
+    }))
+    const query = { select: () => query, order: () => query, range }
+    db.from.mockReset().mockReturnValue(query)
+    return range
+  }
+
+  it.each([
+    { total: 0, maxRows: 1000, calls: 1 },
+    { total: 1000, maxRows: 1000, calls: 1 },
+    { total: 2500, maxRows: 1000, calls: 3 },
+    { total: 1200, maxRows: 500, calls: 3 },
+  ])('hakee kaikki $total kuittia sivurajalla $maxRows', async ({ total, maxRows, calls }) => {
+    const range = server(total, maxRows)
+    const rows = await fetchReceipts()
+    expect(new Set(rows.map((r) => r.id)).size).toBe(total)
+    expect(rows).toHaveLength(total)
+    expect(range).toHaveBeenCalledTimes(calls)
+  })
+
+  it('toimii ilman kokonaismäärää', async () => {
+    server(1500, 1000, false)
+    expect(await fetchReceipts()).toHaveLength(1500)
+  })
+
+  it('välittää virheen', async () => {
+    server(10, 1000).mockResolvedValue({ data: null as never, count: null, error: { message: 'katkos' } as never })
+    await expect(fetchReceipts()).rejects.toThrow('katkos')
+  })
+})
 
 describe('saveReceipt', () => {
   beforeEach(() => {

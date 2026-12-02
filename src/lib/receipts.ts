@@ -54,14 +54,27 @@ export async function fetchCategories(): Promise<Category[]> {
 const receiptSelect =
   'id, store, purchased_on, total, source, kind, receipt_items (id, name, category_id, quantity, price, discount_amount, discount_percent)'
 
+/** Supabase palauttaa oletuksena enintään näin monta riviä yhdellä haulla */
+const PAGE_SIZE = 1000
+
+/** Kaikki kuitit, uusin ensin. Haetaan sivuittain, jotta vanhimmat eivät jää pois. */
 export async function fetchReceipts(): Promise<Receipt[]> {
-  return check(
-    await db()
+  const all: Receipt[] = []
+  for (;;) {
+    const result = await db()
       .from('receipts')
-      .select(receiptSelect)
+      .select(receiptSelect, { count: 'exact' })
       .order('purchased_on', { ascending: false })
-      .order('created_at', { ascending: false }),
-  ) as Receipt[]
+      .order('created_at', { ascending: false })
+      // Yksikäsitteinen järjestys, ettei sama rivi osu kahdelle sivulle
+      .order('id')
+      .range(all.length, all.length + PAGE_SIZE - 1)
+    const page = check(result) as Receipt[]
+    all.push(...page)
+    // Kokonaismäärä kertoo lopun myös, jos palvelimen sivuraja on PAGE_SIZE:a pienempi
+    const done = result.count != null ? all.length >= result.count : page.length < PAGE_SIZE
+    if (done || page.length === 0) return all
+  }
 }
 
 export async function fetchReceipt(id: string): Promise<Receipt> {
