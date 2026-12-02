@@ -4,6 +4,7 @@ import { useAuth } from './auth/useAuth'
 import Layout from './components/Layout'
 import { supabaseConfigured } from './lib/supabase'
 import AddReceipt from './pages/AddReceipt'
+import BankImport from './pages/BankImport'
 import Categories from './pages/Categories'
 import EditReceipt from './pages/EditReceipt'
 import Home from './pages/Home'
@@ -55,6 +56,7 @@ function AppRoutes() {
         <Route path="hinnat/:tuote" element={<ProductPrice />} />
         <Route path="saastot" element={<Savings />} />
         <Route path="tuoteryhmat" element={<Categories />} />
+        <Route path="tiliote/tuonti" element={<BankImport />} />
         <Route path="asetukset" element={<Settings />} />
         <Route path="*" element={<Placeholder title="Sivua ei löytynyt" text="Valitse sivu valikosta." />} />
       </Route>

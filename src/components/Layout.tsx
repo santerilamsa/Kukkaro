@@ -4,6 +4,7 @@ import {
   BarChart3,
   CalendarDays,
   CirclePlus,
+  FileUp,
   LayoutGrid,
   LogOut,
   Menu,
@@ -48,6 +49,10 @@ const navSections: NavSection[] = [
       { to: '/saastot', label: 'Säästöt', icon: PiggyBank },
       { to: '/tuoteryhmat', label: 'Tuoteryhmät', icon: BarChart3 },
     ],
+  },
+  {
+    title: 'Tiliote',
+    items: [{ to: '/tiliote/tuonti', label: 'Tuo tiliote', icon: FileUp }],
   },
   {
     title: 'Käyttäjä',
