@@ -78,7 +78,7 @@ Valikkoon uusi osio **Tiliote**:
 2. Valmiit säännöt ja luokittelu testeineen.
 3. Migraatio: taulut, RLS, tuonti-RPC ja `bankData.ts` (koodi tehty, migraatio ajettava Supabasessa).
 4. Tuontisivu ja esikatselu ✅ (`pages/BankImport.tsx`, `lib/bank/preview.ts`).
-5. Tilimenot-näkymä ja käsin korjaus.
+5. Tilimenot-näkymä ja käsin korjaus ✅ (`pages/BankMonth.tsx`, `lib/bank/monthView.ts`), haara `feature/tilimenot`.
 6. README ja E2E-testi, sitten pull request mainiin.
 
 Myöhemmin: oppivat säännöt, kuukausivertailu, toistuvat maksut, toinen pankki,

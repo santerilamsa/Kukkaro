@@ -35,7 +35,7 @@ export type BankTotals = { expenses: number; income: number; uncategorized: numb
  * kuuluva hyvitys pienentää menoja. Luokittelematon tapahtuma lasketaan etumerkin mukaan.
  */
 export function totalsOfTransactions(
-  transactions: readonly CategorizedTransaction[],
+  transactions: readonly Pick<CategorizedTransaction, 'amount' | 'category'>[],
   categories: readonly SpendingCategory[],
 ): BankTotals {
   const kinds = new Map(categories.map((c) => [c.name, c.kind]))
