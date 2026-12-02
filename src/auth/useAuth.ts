@@ -5,9 +5,17 @@ import { supabase } from '../lib/supabase'
 export type AuthState = {
   session: Session | null
   loading: boolean
+  /** Käyttäjä tuli salasanan palautuslinkistä ja asettaa uutta salasanaa */
+  recovery: boolean
+  endRecovery: () => void
 }
 
-export const AuthContext = createContext<AuthState>({ session: null, loading: true })
+export const AuthContext = createContext<AuthState>({
+  session: null,
+  loading: true,
+  recovery: false,
+  endRecovery: () => {},
+})
 
 export const useAuth = () => useContext(AuthContext)
 

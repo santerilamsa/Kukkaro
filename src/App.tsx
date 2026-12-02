@@ -9,6 +9,7 @@ import EditReceipt from './pages/EditReceipt'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import MonthSummary from './pages/MonthSummary'
+import NewPassword from './pages/NewPassword'
 import Placeholder from './pages/Placeholder'
 import Prices from './pages/Prices'
 import ProductPrice from './pages/ProductPrice'
@@ -20,7 +21,7 @@ import StoreDetail from './pages/StoreDetail'
 import Stores from './pages/Stores'
 
 function AppRoutes() {
-  const { session, loading } = useAuth()
+  const { session, loading, recovery } = useAuth()
 
   if (!supabaseConfigured) {
     return (
@@ -37,6 +38,7 @@ function AppRoutes() {
 
   if (loading) return <p className="center muted">Ladataan…</p>
   if (!session) return <Login />
+  if (recovery) return <NewPassword />
 
   return (
     <Routes>
