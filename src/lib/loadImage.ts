@@ -12,7 +12,7 @@ export async function loadImage(file: File) {
     // Kirjasto (yli 3 Mt) ladataan vain, jos tiedosto voi olla HEIC.
     const maybeHeic = !file.type || /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name)
     if (!maybeHeic) throw err
-    const { isHeic, heicTo } = await import('heic-to')
+    const { isHeic, heicTo } = await import('heic-to/csp')
     if (!(await isHeic(file))) throw err
     const jpeg = await heicTo({ blob: file, type: 'image/jpeg', quality: 0.92 })
     return openImage(new File([jpeg], 'kuva.jpg', { type: 'image/jpeg' }))

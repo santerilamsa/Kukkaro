@@ -13,6 +13,10 @@ describe('translateAuthError', () => {
     },
   )
 
+  it('kertoo palvelimen vaatiman salasanan pituuden', () => {
+    expect(translateAuthError('Password should be at least 10 characters.')).toBe('Salasanan pitää olla vähintään 10 merkkiä.')
+  })
+
   it('ei näytä tuntematonta englanninkielistä virhettä', () => {
     expect(translateAuthError('Database error saving new user')).toBe(
       'Jokin meni vikaan. Yritä hetken kuluttua uudelleen.',

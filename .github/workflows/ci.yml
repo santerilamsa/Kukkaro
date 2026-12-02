@@ -5,6 +5,10 @@ name: CI
 on:
   push:
 
+# Tarkistukset vain lukevat koodin
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest

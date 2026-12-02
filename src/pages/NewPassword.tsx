@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { signOut, useAuth } from '../auth/useAuth'
 import { translateAuthError } from '../lib/authErrors'
+import { MIN_PASSWORD_LENGTH } from '../lib/password'
 import { supabase } from '../lib/supabase'
 
 /** Näytetään, kun käyttäjä avaa salasanan palautuslinkin */
@@ -51,7 +52,7 @@ export default function NewPassword() {
           <input
             type="password"
             autoComplete="new-password"
-            minLength={6}
+            minLength={MIN_PASSWORD_LENGTH}
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -63,7 +64,7 @@ export default function NewPassword() {
           <input
             type="password"
             autoComplete="new-password"
-            minLength={6}
+            minLength={MIN_PASSWORD_LENGTH}
             required
             value={again}
             onChange={(e) => setAgain(e.target.value)}
