@@ -50,12 +50,13 @@ Tilinumeroita ja BIC-tunnuksia ei tallenneta, koska niitä ei tarvita.
 
 | Taulu | Sisältö |
 |---|---|
-| `spending_categories` | nimi, väri, laji (`expense` / `income` / `transfer`), `user_id` null = oletus |
+| `spending_categories` | nimi, laji (`expense` / `income` / `transfer`), `user_id` null = oletus |
 | `bank_imports` | pankki, tuontiaika, rivejä tiedostossa, uusia rivejä |
 | `bank_transactions` | tapahtuman kentät, kategoria, luokittelun lähde (sääntö / käsin), tunniste |
 | `category_rules` | käyttäjän omat säännöt: hakusana → kategoria |
 
-- RLS kaikkiin tauluihin.
+- RLS kaikkiin tauluihin. Testi: `supabase/tests/bank_rls.sql`.
+- Migraatio: `supabase/migrations/20261202120000_bank.sql`.
 - Päällekkäisyys: uniikki `(user_id, bank, archive_id)`.
 - Tallennus yhtenä RPC-kutsuna (kuten `save_receipt`).
 - Valmiit säännöt ovat koodissa (helppo testata), vain omat säännöt tietokannassa.
@@ -75,7 +76,7 @@ Valikkoon uusi osio **Tiliote**:
 
 1. Jäsennys: PDF-tekstin poiminta, S-Pankin adapteri ja testit (keksityt tekstirivit).
 2. Valmiit säännöt ja luokittelu testeineen.
-3. Migraatio: taulut, RLS, tuonti-RPC.
+3. Migraatio: taulut, RLS, tuonti-RPC ja `bankData.ts` (koodi tehty, migraatio ajettava Supabasessa).
 4. Tuontisivu ja esikatselu.
 5. Tilimenot-näkymä ja käsin korjaus.
 6. README ja E2E-testi, sitten pull request mainiin.
