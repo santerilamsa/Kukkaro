@@ -236,7 +236,7 @@ h1 {
 }
 
 .nav-section + .nav-section {
-  margin-top: 20px;
+  margin-top: 14px;
 }
 
 .nav-section-title {
@@ -1577,6 +1577,22 @@ html {
   justify-content: center;
 }
 
+/* Puhelimessa kolme yhtä leveää saraketta, kuvake tekstin yläpuolella */
+@media (max-width: 480px) {
+  .theme-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .theme-tabs .tab {
+    flex-direction: column;
+    text-align: center;
+    line-height: 1.2;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+}
+
 /* iPhonen kotinäyttösovelluksessa kellon teksti on aina valkoinen:
    vaaleassa teemassa tila-alueen alle tumma kaistale, jotta kello näkyy */
 @media (display-mode: standalone) {
@@ -1726,6 +1742,15 @@ html {
 
 .budget-status {
   margin-top: 12px;
+}
+
+/* Vienti: kapealla näytöllä nappi siirtyy alle, jotta kuukausi ja vuosi näkyvät kokonaan */
+.export-row {
+  flex-wrap: wrap;
+}
+
+.export-row .field {
+  flex-basis: 180px;
 }
 
 /* kpl / kg -valitsin tuoterivillä */

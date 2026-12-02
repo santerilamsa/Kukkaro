@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import {
   BarChart3,
@@ -70,6 +70,7 @@ const useOnline = () => useSyncExternalStore(subscribeOnline, () => navigator.on
 
 export default function Layout() {
   const [open, setOpen] = useState(false)
+  const navRef = useRef<HTMLElement>(null)
   const location = useLocation()
   const online = useOnline()
 
@@ -97,7 +98,11 @@ export default function Layout() {
           aria-label="Avaa valikko"
           aria-expanded={open}
           aria-controls="sidebar"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            // Valikko avautuu aina alusta, ettei ylin otsikko jää puoliksi piiloon
+            navRef.current?.scrollTo(0, 0)
+            setOpen(true)
+          }}
         >
           <Menu size={22} />
         </button>
@@ -129,7 +134,7 @@ export default function Layout() {
           </button>
         </div>
 
-        <nav className="sidebar-nav" aria-label="Päävalikko">
+        <nav ref={navRef} className="sidebar-nav" aria-label="Päävalikko">
           {navSections.map((section) => (
             <div key={section.title} className="nav-section">
               <div className="nav-section-title">{section.title}</div>

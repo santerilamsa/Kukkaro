@@ -25,7 +25,7 @@ export default function ExportSettings() {
   return (
     <div className="card">
       <div className="card-label">Tietojen vienti</div>
-      <div className="budget-input-row">
+      <div className="budget-input-row export-row">
         <label className="field">
           <span>Kuukausi</span>
           <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
