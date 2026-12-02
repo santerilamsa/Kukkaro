@@ -1,11 +1,40 @@
 import { monthKeyOf, type CategoryRow, type MonthKey } from '../stats'
 import type { BankImport, SavedTransaction, SpendingCategory } from './bankData'
+import { normalize } from './categorize'
 import { totalsOfTransactions, type BankTotals } from './preview'
+
+/** Yksi kauppa tai saaja kategorian sisällä */
+export type Payee = {
+  name: string
+  /** Kuukauden menot euroina; hyvitykset vähentävät */
+  spent: number
+  /** Yksittäiset tapahtumat, uusin ensin */
+  transactions: SavedTransaction[]
+}
+
+export type BankCategoryRow = CategoryRow & { payees: Payee[] }
+
+function payeesOf(transactions: readonly SavedTransaction[]): Payee[] {
+  const groups = new Map<string, SavedTransaction[]>()
+  for (const t of transactions) {
+    const key = normalize(t.counterparty)
+    const list = groups.get(key)
+    if (list) list.push(t)
+    else groups.set(key, [t])
+  }
+  return [...groups.values()]
+    .map((list) => {
+      const sorted = [...list].sort((a, b) => b.paidOn.localeCompare(a.paidOn))
+      const cents = sorted.reduce((sum, t) => sum - Math.round(t.amount * 100), 0)
+      return { name: sorted[0].counterparty, spent: cents / 100, transactions: sorted }
+    })
+    .sort((a, b) => b.spent - a.spent)
+}
 
 export type BankMonth = BankTotals & {
   transactions: SavedTransaction[]
   /** Menot kategorioittain, suurin ensin; luokittelemattomat menot omana rivinään */
-  categoryRows: CategoryRow[]
+  categoryRows: BankCategoryRow[]
 }
 
 export const latestMonth = (transactions: readonly SavedTransaction[]): MonthKey | null =>
@@ -36,15 +65,15 @@ export function bankMonth(
   const byId = new Map(categories.map((c) => [c.id, c]))
   const categoryOf = (t: SavedTransaction) => (t.categoryId ? byId.get(t.categoryId) : undefined)
 
-  const sums = new Map<string | null, { name: string; cents: number; items: number }>()
+  const sums = new Map<string | null, { name: string; cents: number; list: SavedTransaction[] }>()
   for (const t of transactions) {
     const category = categoryOf(t)
     // Sama sääntö kuin totalsOfTransactions: luokittelematon on meno, jos raha lähtee
     if (category ? category.kind !== 'expense' : t.amount > 0) continue
     const id = category?.id ?? null
-    const row = sums.get(id) ?? { name: category?.name ?? 'Luokittelematta', cents: 0, items: 0 }
+    const row = sums.get(id) ?? { name: category?.name ?? 'Luokittelematta', cents: 0, list: [] }
     row.cents -= Math.round(t.amount * 100)
-    row.items++
+    row.list.push(t)
     sums.set(id, row)
   }
 
@@ -57,7 +86,14 @@ export function bankMonth(
     categoryRows: [...sums]
       // Pelkkiä hyvityksiä sisältävälle ryhmälle ei piirretä palkkia
       .filter(([, r]) => r.cents > 0)
-      .map(([id, r]) => ({ id, name: r.name, spent: r.cents / 100, saved: 0, items: r.items }))
+      .map(([id, r]) => ({
+        id,
+        name: r.name,
+        spent: r.cents / 100,
+        saved: 0,
+        items: r.list.length,
+        payees: payeesOf(r.list),
+      }))
       .sort((a, b) => b.spent - a.spent),
   }
 }

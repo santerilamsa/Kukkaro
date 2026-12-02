@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Trash2 } from 'lucide-react'
 import CategoryBars from '../components/CategoryBars'
 import MonthSwitch from '../components/MonthSwitch'
+import PayeeList from '../components/PayeeList'
 import RecurringPayments from '../components/RecurringPayments'
 import RuleOffer from '../components/RuleOffer'
 import {
@@ -240,7 +241,10 @@ export default function BankMonth() {
         {view.categoryRows.length === 0 ? (
           <p className="muted">Ei menoja tässä kuussa.</p>
         ) : (
-          <CategoryBars rows={view.categoryRows} showSaved={false} />
+          <>
+            <p className="muted receipt-meta">Paina kategoriaa, niin näet mihin rahaa meni.</p>
+            <CategoryBars rows={view.categoryRows} showSaved={false} details={(r) => <PayeeList payees={r.payees} />} />
+          </>
         )}
       </div>
 
