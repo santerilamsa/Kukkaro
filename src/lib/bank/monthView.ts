@@ -1,5 +1,5 @@
 import { monthKeyOf, type CategoryRow, type MonthKey } from '../stats'
-import type { SavedTransaction, SpendingCategory } from './bankData'
+import type { BankImport, SavedTransaction, SpendingCategory } from './bankData'
 import { totalsOfTransactions, type BankTotals } from './preview'
 
 export type BankMonth = BankTotals & {
@@ -13,6 +13,19 @@ export const latestMonth = (transactions: readonly SavedTransaction[]): MonthKey
     const key = monthKeyOf(t.paidOn)
     return latest === null || key > latest ? key : latest
   }, null)
+
+export type ImportSummary = BankImport & { count: number; firstDate: string; lastDate: string }
+
+/** Jokaisen tuonnin tapahtumien määrä ja aikaväli, jotta oikean tiliotteen tunnistaa */
+export function importSummaries(
+  imports: readonly BankImport[],
+  transactions: readonly SavedTransaction[],
+): ImportSummary[] {
+  return imports.flatMap((i) => {
+    const dates = transactions.filter((t) => t.importId === i.id).map((t) => t.paidOn).sort()
+    return dates.length === 0 ? [] : [{ ...i, count: dates.length, firstDate: dates[0], lastDate: dates[dates.length - 1] }]
+  })
+}
 
 export function bankMonth(
   all: readonly SavedTransaction[],

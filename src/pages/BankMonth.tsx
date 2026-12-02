@@ -1,19 +1,28 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { Trash2 } from 'lucide-react'
 import CategoryBars from '../components/CategoryBars'
 import MonthSwitch from '../components/MonthSwitch'
 import {
+  deleteImport,
+  fetchImports,
   fetchSpendingCategories,
   fetchTransactions,
   setTransactionCategory,
+  type BankImport,
   type SavedTransaction,
   type SpendingCategory,
 } from '../lib/bank/bankData'
-import { bankMonth, latestMonth } from '../lib/bank/monthView'
+import { bankMonth, importSummaries, latestMonth, type ImportSummary } from '../lib/bank/monthView'
 import { formatDate, formatEur } from '../lib/format'
 import { currentMonthKey, isMonthKey } from '../lib/stats'
 
-type Data = { transactions: SavedTransaction[]; categories: SpendingCategory[] }
+type Data = { transactions: SavedTransaction[]; categories: SpendingCategory[]; imports: BankImport[] }
+
+/** Aikaleima paikallisen ajan päivämääräksi "2026-12-02" */
+const localDate = (timestamp: string) => new Date(timestamp).toLocaleDateString('sv-SE')
+
+const countText = (n: number) => `${n} ${n === 1 ? 'tapahtuma' : 'tapahtumaa'}`
 
 export default function BankMonth() {
   const [data, setData] = useState<Data | null>(null)
@@ -21,22 +30,31 @@ export default function BankMonth() {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState<string | null>(null)
   const [onlyUncategorized, setOnlyUncategorized] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteStatus, setDeleteStatus] = useState<{ error: boolean; text: string } | null>(null)
   const [params, setParams] = useSearchParams()
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchTransactions(), fetchSpendingCategories()])
-      .then(([transactions, categories]) => !cancelled && setData({ transactions, categories }))
+    Promise.all([fetchTransactions(), fetchSpendingCategories(), fetchImports()])
+      .then(([transactions, categories, imports]) => !cancelled && setData({ transactions, categories, imports }))
       .catch((e: Error) => !cancelled && setLoadError(e.message))
     return () => {
       cancelled = true
     }
   }, [])
 
+  const status = deleteStatus && (
+    <p className={`alert ${deleteStatus.error ? 'alert-error' : 'alert-info'}`} role="status">
+      {deleteStatus.text}
+    </p>
+  )
+
   if (loadError || !data || data.transactions.length === 0) {
     return (
       <section>
         <h1>Tilimenot</h1>
+        {status}
         {loadError ? (
           <p className="alert alert-error" role="alert">
             Tietojen haku epäonnistui: {loadError}
@@ -72,6 +90,33 @@ export default function BankMonth() {
       setSaveError(`Kategorian tallennus epäonnistui: ${(err as Error).message}`)
     } finally {
       setSaving(null)
+    }
+  }
+
+  async function removeImport(item: ImportSummary) {
+    const question =
+      `Poistetaanko tiliote ${formatDate(item.firstDate)} – ${formatDate(item.lastDate)} pysyvästi?\n\n` +
+      `Poistettavia: ${countText(item.count)}. Myös tekemäsi kategoriakorjaukset häviävät.`
+    if (!window.confirm(question)) return
+    setDeleting(true)
+    setDeleteStatus(null)
+    try {
+      await deleteImport(item.id)
+      setData(
+        (d) =>
+          d && {
+            ...d,
+            imports: d.imports.filter((i) => i.id !== item.id),
+            transactions: d.transactions.filter((t) => t.importId !== item.id),
+          },
+      )
+      // Näytetty kuukausi voi nyt olla tyhjä, joten palataan uusimpaan
+      setParams({}, { replace: true })
+      setDeleteStatus({ error: false, text: `Tiliote poistettu (${countText(item.count)}).` })
+    } catch (err) {
+      setDeleteStatus({ error: true, text: `Poisto epäonnistui: ${(err as Error).message}` })
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -154,7 +199,7 @@ export default function BankMonth() {
                   className={`bank-category ${t.categoryId === null ? 'is-missing' : ''}`}
                   aria-label={`Kategoria: ${t.counterparty}, ${formatDate(t.paidOn)}`}
                   value={t.categoryId ?? ''}
-                  disabled={saving !== null}
+                  disabled={saving !== null || deleting}
                   onChange={(e) => changeCategory(t.id, e.target.value || null)}
                 >
                   <option value="">Luokittelematta</option>
@@ -168,6 +213,34 @@ export default function BankMonth() {
             ))}
           </ul>
         )}
+      </div>
+
+      <div className="card">
+        <div className="card-label">Tuodut tiliotteet</div>
+        {status}
+        <ul className="mini-list">
+          {importSummaries(data.imports, data.transactions).map((i) => (
+            <li key={i.id} className="bank-import">
+              <div className="receipt-main">
+                <div className="text-strong">
+                  {formatDate(i.firstDate)} – {formatDate(i.lastDate)}
+                </div>
+                <div className="muted receipt-meta">
+                  {countText(i.count)} · tuotu {formatDate(localDate(i.importedAt))}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn btn-danger"
+                aria-label={`Poista tiliote ${formatDate(i.firstDate)} – ${formatDate(i.lastDate)}`}
+                disabled={deleting || saving !== null}
+                onClick={() => removeImport(i)}
+              >
+                <Trash2 size={16} /> Poista
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )

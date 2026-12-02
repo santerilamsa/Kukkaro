@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchTransactions, setTransactionCategory, type SavedTransaction, type SpendingCategory } from './bankData'
-import { bankMonth, latestMonth } from './monthView'
+import { deleteImport, fetchImports, fetchTransactions, setTransactionCategory, type SavedTransaction, type SpendingCategory } from './bankData'
+import { bankMonth, importSummaries, latestMonth } from './monthView'
 
 const db = vi.hoisted(() => ({ from: vi.fn() }))
 
@@ -21,6 +21,7 @@ const tx = (paidOn: string, amount: number, categoryId: string | null): SavedTra
   counterparty: 'Esimerkki',
   message: null,
   categoryId,
+  importId: 'tuonti',
 })
 
 const all = [
@@ -52,6 +53,16 @@ describe('bankMonth', () => {
     expect(month.categoryRows.reduce((s, r) => s + r.spent, 0)).toBeCloseTo(month.expenses)
   })
 
+  it('kertoo tuonnin tapahtumien määrän ja aikavälin', () => {
+    const imports = [
+      { id: 'tuonti', importedAt: '2026-12-02T10:00:00Z' },
+      { id: 'tyhjä', importedAt: '2026-12-01T10:00:00Z' },
+    ]
+    expect(importSummaries(imports, all)).toEqual([
+      { ...imports[0], count: 9, firstDate: '2026-10-31', lastDate: '2026-11-30' },
+    ])
+  })
+
   it('löytää uusimman kuukauden', () => {
     expect(latestMonth([...all].reverse())).toBe('2026-11')
     expect(latestMonth([])).toBeNull()
@@ -65,7 +76,7 @@ describe('tietokantakutsut', () => {
     const query: Record<string, unknown> = {
       then: (resolve: (v: unknown) => void) => resolve(result),
     }
-    for (const name of ['select', 'order', 'range', 'update', 'eq', 'single']) {
+    for (const name of ['select', 'order', 'range', 'update', 'delete', 'eq', 'single']) {
       query[name] = (...args: unknown[]) => (calls.push([name, ...args]), query)
     }
     db.from.mockReset().mockReturnValue(query)
@@ -75,12 +86,12 @@ describe('tietokantakutsut', () => {
 
   it('muuntaa rivit sovelluksen muotoon', async () => {
     server({
-      data: [{ id: 'a', paid_on: '2026-11-02', amount: '-4.18', counterparty: 'K', message: null, category_id: null }],
+      data: [{ id: 'a', paid_on: '2026-11-02', amount: '-4.18', counterparty: 'K', message: null, category_id: null, import_id: 't' }],
       error: null,
       count: 1,
     })
     expect(await fetchTransactions()).toEqual([
-      { id: 'a', paidOn: '2026-11-02', amount: -4.18, counterparty: 'K', message: null, categoryId: null },
+      { id: 'a', paidOn: '2026-11-02', amount: -4.18, counterparty: 'K', message: null, categoryId: null, importId: 't' },
     ])
   })
 
@@ -93,6 +104,23 @@ describe('tietokantakutsut', () => {
   it('tyhjentää myös lähteen, kun kategoria poistetaan', async () => {
     await setTransactionCategory('a', null)
     expect(calls).toContainEqual(['update', { category_id: null, category_source: null }])
+  })
+
+  it('muuntaa tuonnit sovelluksen muotoon', async () => {
+    server({ data: [{ id: 't', imported_at: '2026-12-02T10:00:00Z' }], error: null })
+    expect(await fetchImports()).toEqual([{ id: 't', importedAt: '2026-12-02T10:00:00Z' }])
+  })
+
+  it('poistaa vain valitun tuonnin', async () => {
+    await deleteImport('t')
+    expect(db.from).toHaveBeenCalledWith('bank_imports')
+    expect(calls.map((c) => c[0])).toEqual(['delete', 'eq', 'select', 'single'])
+    expect(calls).toContainEqual(['eq', 'id', 't'])
+  })
+
+  it('kertoo, jos poisto ei onnistunut', async () => {
+    server({ data: null, error: { message: 'katkos' } })
+    await expect(deleteImport('t')).rejects.toThrow('katkos')
   })
 
   it('välittää virheen', async () => {

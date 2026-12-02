@@ -23,6 +23,7 @@ export type SavedTransaction = {
   counterparty: string
   message: string | null
   categoryId: string | null
+  importId: string
 }
 
 type TransactionRow = {
@@ -32,6 +33,7 @@ type TransactionRow = {
   counterparty: string
   message: string | null
   category_id: string | null
+  import_id: string
 }
 
 /** Kaikki tallennetut tapahtumat, uusin ensin */
@@ -39,7 +41,7 @@ export async function fetchTransactions(): Promise<SavedTransaction[]> {
   const rows = await fetchPages<TransactionRow>((from, to) =>
     db()
       .from('bank_transactions')
-      .select('id, paid_on, amount, counterparty, message, category_id', { count: 'exact' })
+      .select('id, paid_on, amount, counterparty, message, category_id, import_id', { count: 'exact' })
       .order('paid_on', { ascending: false })
       // Arkistointitunnus on käyttäjällä yksikäsitteinen, joten sivut eivät mene päällekkäin
       .order('archive_id', { ascending: false })
@@ -52,7 +54,24 @@ export async function fetchTransactions(): Promise<SavedTransaction[]> {
     counterparty: r.counterparty,
     message: r.message,
     categoryId: r.category_id,
+    importId: r.import_id,
   }))
+}
+
+/** Yksi tuotu tiliote */
+export type BankImport = { id: string; importedAt: string }
+
+/** Tuodut tiliotteet, uusin ensin */
+export async function fetchImports(): Promise<BankImport[]> {
+  const rows = check(
+    await db().from('bank_imports').select('id, imported_at').order('imported_at', { ascending: false }),
+  ) as { id: string; imported_at: string }[]
+  return rows.map((r) => ({ id: r.id, importedAt: r.imported_at }))
+}
+
+/** Poistaa tuonnin ja sen mukana (viiteavaimen cascade) kaikki sen tuomat tapahtumat */
+export async function deleteImport(id: string): Promise<void> {
+  check(await db().from('bank_imports').delete().eq('id', id).select('id').single())
 }
 
 /** Käsin tehty korjaus; null palauttaa tapahtuman luokittelemattomaksi */
