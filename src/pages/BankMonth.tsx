@@ -71,6 +71,49 @@ export default function BankMonth() {
     </p>
   )
 
+  const categoryName = (id: string) => data?.categories.find((c) => c.id === id)?.name ?? ''
+
+  async function removeRule(rule: SavedRule) {
+    if (!window.confirm(`Poistetaanko sääntö ”${rule.keyword}”?\n\nJo luokitellut tapahtumat säilyvät ennallaan.`)) return
+    setRuleError(null)
+    try {
+      await deleteRule(rule.id)
+      setData((d) => d && { ...d, rules: d.rules.filter((r) => r.id !== rule.id) })
+    } catch (err) {
+      setRuleError(`Säännön poisto epäonnistui: ${(err as Error).message}`)
+    }
+  }
+
+  // Näytetään myös tyhjässä näkymässä: säännöt vaikuttavat seuraaviin tuonteihin, vaikka tapahtumia ei ole
+  const rulesCard = data && (data.rules.length > 0 || ruleError) && (
+    <div className="card">
+      <div className="card-label">Omat säännöt</div>
+      {ruleError && (
+        <p className="alert alert-error" role="alert">
+          {ruleError}
+        </p>
+      )}
+      <ul className="mini-list">
+        {data.rules.map((r) => (
+          <li key={r.id} className="bank-import">
+            <div className="receipt-main">
+              <div className="text-strong">{r.keyword}</div>
+              <div className="muted receipt-meta">{categoryName(r.categoryId)}</div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-danger"
+              aria-label={`Poista sääntö ${r.keyword}`}
+              onClick={() => removeRule(r)}
+            >
+              <Trash2 size={16} /> Poista
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+
   if (loadError || !data || data.transactions.length === 0) {
     return (
       <section>
@@ -90,6 +133,7 @@ export default function BankMonth() {
             </Link>
           </div>
         )}
+        {rulesCard}
       </section>
     )
   }
@@ -103,7 +147,6 @@ export default function BankMonth() {
   const rows = filtered
     ? view.transactions.filter((t) => t.categoryId === null || t.id === offer?.txId)
     : view.transactions
-  const categoryName = (id: string) => data.categories.find((c) => c.id === id)?.name ?? ''
 
   async function changeCategory(id: string, categoryId: string | null) {
     setSaving(id)
@@ -138,17 +181,6 @@ export default function BankMonth() {
       setOffer({ ...current, saving: false, done: `Sääntö tallennettu. Kategoria asetettu: ${countText(ids.length)}.` })
     } catch (err) {
       setOffer({ ...current, saving: false, error: `Säännön tallennus epäonnistui: ${(err as Error).message}` })
-    }
-  }
-
-  async function removeRule(rule: SavedRule) {
-    if (!window.confirm(`Poistetaanko sääntö ”${rule.keyword}”?\n\nJo luokitellut tapahtumat säilyvät ennallaan.`)) return
-    setRuleError(null)
-    try {
-      await deleteRule(rule.id)
-      setData((d) => d && { ...d, rules: d.rules.filter((r) => r.id !== rule.id) })
-    } catch (err) {
-      setRuleError(`Säännön poisto epäonnistui: ${(err as Error).message}`)
     }
   }
 
@@ -288,34 +320,7 @@ export default function BankMonth() {
         )}
       </div>
 
-      {(data.rules.length > 0 || ruleError) && (
-        <div className="card">
-          <div className="card-label">Omat säännöt</div>
-          {ruleError && (
-            <p className="alert alert-error" role="alert">
-              {ruleError}
-            </p>
-          )}
-          <ul className="mini-list">
-            {data.rules.map((r) => (
-              <li key={r.id} className="bank-import">
-                <div className="receipt-main">
-                  <div className="text-strong">{r.keyword}</div>
-                  <div className="muted receipt-meta">{categoryName(r.categoryId)}</div>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  aria-label={`Poista sääntö ${r.keyword}`}
-                  onClick={() => removeRule(r)}
-                >
-                  <Trash2 size={16} /> Poista
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {rulesCard}
 
       <div className="card">
         <div className="card-label">Tuodut tiliotteet</div>
