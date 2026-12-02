@@ -3,6 +3,8 @@
 Sovellus kuittien ja ostosten seurantaan: kuukauden menot, säästöt, tuoteryhmät,
 kaupat ja hintakehitys. Kuitin voi lukea kuvasta tai kirjata käsin.
 
+https://ostostenseuranta.vercel.app/
+
 ## Teknologiapino
 
 - **Käyttöliittymä:** React 19, TypeScript, React Router
