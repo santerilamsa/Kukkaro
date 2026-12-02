@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Trash2 } from 'lucide-react'
 import CategoryBars from '../components/CategoryBars'
 import MonthSwitch from '../components/MonthSwitch'
+import RecurringPayments from '../components/RecurringPayments'
 import RuleOffer from '../components/RuleOffer'
 import {
   applyRule,
@@ -242,6 +243,8 @@ export default function BankMonth() {
           <CategoryBars rows={view.categoryRows} showSaved={false} />
         )}
       </div>
+
+      <RecurringPayments transactions={data.transactions} categories={data.categories} />
 
       <div className="card">
         <div className="card-label">Tapahtumat ({view.transactions.length})</div>

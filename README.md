@@ -36,6 +36,9 @@ https://ostostenseuranta.vercel.app/
 5. Omalle tilille siirretty raha merkitään kategoriaan **Omat siirrot**, jolloin sitä
    ei lasketa menoksi.
 6. Tiliotteen voi poistaa kohdasta **Tuodut tiliotteet**. Poisto on pysyvä.
+7. **Toistuvat maksut** näyttää tilaukset ja muut kuukausittaiset veloitukset sekä niiden
+   hinnanmuutokset. Tunnistus vaatii veloituksen noin kolmelta peräkkäiseltä kuukaudelta
+   (kategoriassa **Tilaukset** kaksi riittää).
 
 PDF luetaan omalla laitteellasi. Tiedostoa, tilinumeroita tai kortin numeroa ei
 tallenneta. Saman tapahtuman tuominen uudelleen ei luo kaksoiskappaletta.

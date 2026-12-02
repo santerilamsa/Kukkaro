@@ -83,7 +83,10 @@ Valikkoon uusi osio **Tiliote**:
 
 Oppivat säännöt ✅ (`lib/bank/rules.ts`, `components/RuleOffer.tsx`), haara `feature/oppivat-saannot`.
 
-Myöhemmin: kuukausivertailu, toistuvat maksut, toinen pankki,
+Toistuvien maksujen tunnistus ✅ (`lib/bank/recurring.ts`, `components/RecurringPayments.tsx`),
+haara `feature/tilaukset`.
+
+Myöhemmin: kuukausivertailu, toinen pankki,
 kuitin ja tapahtuman yhdistäminen.
 
 ## Huomioitavaa
