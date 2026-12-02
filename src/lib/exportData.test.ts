@@ -60,6 +60,24 @@ describe('vienti', () => {
     expect(row).toBe('2026-12-01;"Kauppa; ""Keskusta""";Kuitti;Jauheliha;Liha;1;3,5;1,5;30;3,5')
   })
 
+  it.each([
+    ['=1+1', "'=1+1"],
+    ['+358', "'+358"],
+    ['-10 % tarjous', "'-10 % tarjous"],
+    ['@SUM(A1)', "'@SUM(A1)"],
+    ['=HYPERLINK("x";"y")', `"'=HYPERLINK(""x"";""y"")"`],
+    ['Maito = hyvä', 'Maito = hyvä'],
+  ])('ei päästä nimeä %s Exceliin kaavana', async (name, expected) => {
+    const original = receipts[0].store
+    receipts[0].store = name
+    try {
+      await exportCsv()
+      expect((await blob.text()).split('\r\n')[1]).toBe(`2026-12-01;${expected};Kuitti;Jauheliha;Liha;1;3,5;1,5;30;3,5`)
+    } finally {
+      receipts[0].store = original
+    }
+  })
+
   it('kirjoittaa Excelin päivän UTC-keskiyönä ja summat lukuina', async () => {
     expect(await exportMonthXlsx('2026-12')).toBe(1)
     const items = xlsx.sheets.find((s) => s.sheet === 'Tuotteet')!.data

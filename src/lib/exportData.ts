@@ -13,7 +13,9 @@ import {
 /** Suomalaisen Excelin CSV: puolipiste erottimena, desimaalipilkku, BOM ääkkösten vuoksi. */
 const cell = (v: string | number | null) => {
   if (v === null) return ''
-  const s = typeof v === 'number' ? String(v).replace('.', ',') : v
+  // Näillä merkeillä alkavan tekstin Excel tulkitsisi kaavaksi: heittomerkki pitää sen tekstinä.
+  // Luvut jätetään ennalleen, jotta ne pysyvät laskettavina.
+  const s = typeof v === 'number' ? String(v).replace('.', ',') : v.replace(/^[=+\-@\t\r]/, "'$&")
   return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
