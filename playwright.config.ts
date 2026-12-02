@@ -8,6 +8,9 @@ export default defineConfig({
   testMatch: '**/*.e2e.ts',
   workers: 1,
   reporter: 'list',
+  // CI:ssä kylmä kehityspalvelin ja etäinen kanta vievät enemmän aikaa
+  timeout: process.env.CI ? 90_000 : 30_000,
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   use: {
     baseURL,
     locale: 'fi-FI',

@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Uusi push keskeyttää saman haaran vanhan ajon
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,3 +36,72 @@ jobs:
 
       - name: Tyyppitarkistus ja build
         run: npm run build
+
+  # Secretejä ei voi lukea työn if-ehdossa, joten ne tarkistetaan erikseen
+  e2e-secrets:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - name: Tarkista E2E-secretit
+        id: check
+        env:
+          DEV_SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
+          DEV_SUPABASE_ANON_KEY: ${{ secrets.DEV_SUPABASE_ANON_KEY }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+        run: |
+          missing=""
+          for name in DEV_SUPABASE_URL DEV_SUPABASE_ANON_KEY E2E_EMAIL E2E_PASSWORD; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice title=E2E ohitettu::Puuttuvat secretit:$missing"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Playwright-testit Supabasen kehitysprojektia vasten, ei koskaan tuotantoa.
+  # Raportteja ja tallenteita ei ladata, koska niihin voisi päätyä salasana.
+  e2e:
+    needs: [build, e2e-secrets]
+    if: needs.e2e-secrets.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Kaikki haarat käyttävät samaa kantaa ja testitiliä, joten ajot jonotetaan.
+    # Ilman queue: max -asetusta uusi odottaja peruisi aiemman.
+    concurrency:
+      group: e2e-devkanta
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Asenna riippuvuudet
+        run: npm ci
+
+      # Secretit annetaan vain niitä tarvitseville vaiheille, ei esimerkiksi asennukselle
+      - name: Varmista, ettei osoite ole tuotanto
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
+        run: >
+          node --input-type=module -e
+          "import { assertDevTarget } from './scripts/dev-data/target.ts';
+          assertDevTarget(process.env.VITE_SUPABASE_URL)"
+
+      - name: Asenna Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E-testit
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.DEV_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.DEV_SUPABASE_ANON_KEY }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+        run: npm run test:e2e
