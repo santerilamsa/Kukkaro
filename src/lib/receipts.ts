@@ -71,40 +71,22 @@ export async function fetchReceipt(id: string): Promise<Receipt> {
 const totalOf = (items: ReceiptInput['items']) =>
   Math.round(items.reduce((sum, i) => sum + i.price, 0) * 100) / 100
 
-/** Luo uuden kuitin tai korvaa olemassa olevan kuitin tiedot ja rivit. */
+/**
+ * Luo uuden kuitin tai korvaa olemassa olevan kuitin tiedot ja rivit.
+ * Tietokantafunktio save_receipt tekee kaiken yhtenä tapahtumana.
+ */
 export async function saveReceipt(input: ReceiptInput, id?: string): Promise<string> {
-  const header = {
-    store: input.store.trim() || null,
-    purchased_on: input.purchased_on,
-    total: totalOf(input.items),
-  }
-
-  let receiptId = id
-  if (receiptId) {
-    check(await db().from('receipts').update(header).eq('id', receiptId))
-    check(await db().from('receipt_items').delete().eq('receipt_id', receiptId))
-  } else {
-    const created = check<{ id: string }>(
-      await db()
-        .from('receipts')
-        .insert({ ...header, kind: input.kind ?? 'receipt', source: input.source ?? 'manual' })
-        .select('id')
-        .single(),
-    )
-    receiptId = created.id
-  }
-
-  if (input.items.length > 0) {
-    const rows = input.items.map((i) => ({ ...i, receipt_id: receiptId }))
-    const result = await db().from('receipt_items').insert(rows)
-    if (result.error) {
-      // Uusi kuitti ilman rivejä ei ole hyödyllinen: poistetaan se
-      if (!id) await db().from('receipts').delete().eq('id', receiptId)
-      throw new Error(result.error.message)
-    }
-  }
-
-  return receiptId
+  return check<string>(
+    await db().rpc('save_receipt', {
+      p_receipt_id: id ?? null,
+      p_store: input.store.trim() || null,
+      p_purchased_on: input.purchased_on,
+      p_total: totalOf(input.items),
+      p_kind: input.kind ?? 'receipt',
+      p_source: input.source ?? 'manual',
+      p_items: input.items,
+    }),
+  )
 }
 
 export async function deleteReceipt(id: string): Promise<void> {
