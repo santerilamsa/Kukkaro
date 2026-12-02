@@ -3,9 +3,8 @@
 Sovellus kuittien ja ostosten seurantaan: kuukauden menot, säästöt, tuoteryhmät,
 kaupat ja hintakehitys. Kuitin voi lukea kuvasta tai kirjata käsin.
 
-<<<<<<< HEAD
 https://ostostenseuranta.vercel.app/
-=======
+
 ## Käyttöohje
 
 ### Aloitus
@@ -31,7 +30,6 @@ https://ostostenseuranta.vercel.app/
   jakautuminen ja tuotteiden hintakehitys.
 - **Asetukset:** teema, kuukausibudjetti sekä tietojen vienti (Excel, CSV ja
   varmuuskopio).
->>>>>>> 10a2544 (Yksikkötestit (Vitest) ja testit CI:hin)
 
 ## Teknologiapino
 
