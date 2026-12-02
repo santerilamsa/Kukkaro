@@ -2,7 +2,7 @@
 
 Sovellus kuittien ja ostosten seurantaan: kuukauden menot, säästöt, tuoteryhmät,
 kaupat ja hintakehitys. Kuitin voi lukea kuvasta tai kirjata käsin. Lisäksi
-S-Pankin PDF-tiliotteelta näkee, mihin koko kuukauden rahat kuluivat.
+tiliotteelta, mihin koko kuukauden rahat kuluivat.
 
 https://ostostenseuranta.vercel.app/
 
@@ -24,9 +24,9 @@ https://ostostenseuranta.vercel.app/
 - **Yksittäinen ostos:** yhden tuotteen nopea kirjaus.
 - **Kaikki ostokset:** selaa, muokkaa ja poista kirjauksia.
 
-### Tiliote (S-Pankki)
+### Tiliote 
 
-1. Lataa tiliote PDF-tiedostona S-Pankin verkkopankista.
+1. Lataa tiliote verkkopankista.
 2. Valitse **Tiliote → Tuo tiliote**, avaa tiedosto, tarkista esikatselu ja paina
    **Tallenna tapahtumat**. Jos saldot eivät täsmää, sivu varoittaa siitä.
 3. **Tilimenot** näyttää kuukauden menot, tulot ja menot kategorioittain.
@@ -64,52 +64,4 @@ Tilitapahtumia ei lasketa yhteen kuittien kanssa, joten sama ostos ei näy kahde
 - **Testit, lint ja CI:** Vitest, Oxlint, GitHub Actions
 - **Julkaisu:** Vercel
 
-## Käynnistys omalla koneella (vain kehittäjille)
 
-Sovelluksen käyttäjän ei tarvitse tehdä näitä, vaan yllä oleva käyttöohje riittää.
-
-Tarvitset Node.js 22:n (vähintään 22.13) ja Supabase-projektin.
-
-1. Asenna riippuvuudet:
-
-   ```bash
-   npm install
-   ```
-
-2. Aja Supabasen SQL Editorissa kansion `supabase/migrations/` tiedostot
-   vanhimmasta uusimpaan.
-
-3. Kopioi `.env.example` tiedostoksi `.env` ja täytä Supabase-projektin tiedot
-   (Project Settings → API):
-
-   ```
-   VITE_SUPABASE_URL=https://xxxx.supabase.co
-   VITE_SUPABASE_ANON_KEY=xxxx
-   ```
-
-4. Käynnistä kehityspalvelin ja avaa näytetty osoite (oletus http://localhost:5173):
-
-   ```bash
-   npm run dev
-   ```
-
-5. Testit:
-
-   ```bash
-   npm test
-   ```
-
-6. Selaintestit (E2E) käyvät läpi kuitin ja tiliotteen polut oikeaa tietokantaa
-   vasten. **Käytä erillistä testitiliä.** Aseta tunnukset ympäristömuuttujiin
-   `E2E_EMAIL` ja `E2E_PASSWORD`, asenna selain kerran ja aja testit:
-
-   ```bash
-   npx playwright install chromium
-   ```
-
-   ```bash
-   npm run test:e2e
-   ```
-
-   Ilman tunnuksia testit ohitetaan. Tietokannan rivitason suojauksen voi tarkistaa
-   ajamalla `supabase/tests/bank_rls.sql` Supabasen SQL Editorissa.
