@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hasCredentials, login, skipReason } from './helpers'
 
-// Yksilöllinen nimi: testi koskee ja siivoaa vain itse luomaansa kuittia
+// Yksilöllinen nimi, jottei testi osu muihin kuitteihin
 const store = `E2E-kauppa ${Date.now()}`
+// Tämän testin kuitit, myös aiemmin kesken jääneiden ajojen
+const TEST_STORE = /E2E-kauppa \d+/
 
 /** Etusivun kuluvan kuun menot sentteinä, jottei liukulukupyöristys häiritse */
 async function monthSpentCents(page: Page) {
@@ -24,28 +26,34 @@ async function deleteOpenReceipt(page: Page) {
   await expect(page.getByRole('status')).toHaveText('Kuitti poistettu.')
 }
 
+/** Poistaa testin kuitit, jos niitä on tilillä */
+async function removeTestReceipts(page: Page) {
+  const links = page.getByRole('main').getByRole('link', { name: TEST_STORE })
+  for (;;) {
+    await page.goto('./#/kuitit')
+    await expect(page.getByRole('heading', { name: 'Kaikki ostokset' })).toBeVisible()
+    await expect(page.getByText('Ladataan…')).toHaveCount(0)
+    if ((await links.count()) === 0) return
+    await links.first().click()
+    await deleteOpenReceipt(page)
+  }
+}
+
 test.describe('kuitin lisäys, muokkaus ja poisto', () => {
   test.skip(!hasCredentials, skipReason)
 
-  let needsCleanup = false
+  test.beforeEach(async ({ page }) => {
+    await login(page)
+    // Keskeytetty ajo ei ehdi siivota jälkiään
+    await removeTestReceipts(page)
+  })
 
   // Jos testi kaatuu kesken, luotu kuitti ei jää tilille
   test.afterEach(async ({ page }) => {
-    if (!needsCleanup) return
-    await page.goto('./#/kuitit')
-    await expect(page.getByRole('heading', { name: 'Kaikki ostokset' })).toBeVisible()
-    const link = receiptLink(page)
-    const found = await link.waitFor({ timeout: 5000 }).then(
-      () => true,
-      () => false,
-    )
-    if (!found) return
-    await link.click()
-    await deleteOpenReceipt(page)
+    await removeTestReceipts(page)
   })
 
   test('etusivun summa seuraa muutoksia', async ({ page }) => {
-    await login(page)
     const before = await monthSpentCents(page)
 
     await test.step('lisää 10 €:n kuitti', async () => {
@@ -53,7 +61,6 @@ test.describe('kuitin lisäys, muokkaus ja poisto', () => {
       await page.getByRole('combobox', { name: 'Kauppa' }).fill(store)
       await page.getByRole('combobox', { name: 'Tuote 1' }).fill('E2E-tuote')
       await page.getByRole('textbox', { name: 'Hinta €/kpl' }).fill('10')
-      needsCleanup = true
       await page.getByRole('button', { name: 'Tallenna kuitti' }).click()
       await expect(page.getByRole('status')).toHaveText('Kuitti tallennettu.')
       await expect(receiptLink(page)).toContainText('10,00')
@@ -74,7 +81,6 @@ test.describe('kuitin lisäys, muokkaus ja poisto', () => {
       await page.goto('./#/kuitit')
       await receiptLink(page).click()
       await deleteOpenReceipt(page)
-      needsCleanup = false
       await expect(receiptLink(page)).toHaveCount(0)
       expect(await monthSpentCents(page)).toBe(before)
     })
