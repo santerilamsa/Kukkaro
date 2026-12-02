@@ -32,7 +32,11 @@ export default function Login() {
       })
       if (error) setError(translateAuthError(error.message))
       else if (!data.session) {
-        setInfo('Tili luotu! Vahvista sähköpostiosoitteesi sähköpostiin tulleesta linkistä ja kirjaudu sitten sisään.')
+        // Supabase vastaa samalla tavalla, vaikka tili olisi jo olemassa, joten ilmoituksen
+        // pitää sopia molempiin tapauksiin eikä paljastaa, kenellä on tili
+        setInfo(
+          'Tarkista sähköpostisi ja vahvista osoite linkistä. Jos sinulla on jo tili tällä osoitteella, kirjaudu sisään.',
+        )
         setMode('login')
       }
     }
