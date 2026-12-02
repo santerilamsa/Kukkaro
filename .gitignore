@@ -32,3 +32,6 @@ dist-ssr
 # Playwright-testien tulokset
 test-results/
 playwright-report/
+
+# Claude Code
+.claude/
