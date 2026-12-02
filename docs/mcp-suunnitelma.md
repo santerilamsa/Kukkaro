@@ -1,6 +1,6 @@
 # Oma MCP-palvelin ja viikkoraportin agentit – suunnitelma
 
-Tila 2.12.2026: suunnitelma sovittu, vaihe 1 työn alla.
+Tila 2.12.2026: vaihe 1 valmis, vaihe 2 työn alla (`hae_tapahtumat` valmis, `kuukausiyhteenveto` tekemättä).
 
 Tavoite on portfolioon sopiva ja oikeasti toimiva kokonaisuus: oma MCP-palvelin
 tiliotedatan päälle ja agentit, jotka tekevät siitä viikkoraportin.
