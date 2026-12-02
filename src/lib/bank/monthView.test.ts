@@ -53,6 +53,35 @@ describe('bankMonth', () => {
     expect(month.categoryRows.reduce((s, r) => s + r.spent, 0)).toBeCloseTo(month.expenses)
   })
 
+  it('erittelee kategorian saajat suurimmasta pienimpään ja vähentää hyvitykset', () => {
+    const named = (id: string, paidOn: string, amount: number, counterparty: string) => ({
+      ...tx(paidOn, amount, 'ruoka'),
+      id,
+      counterparty,
+    })
+    const [row] = bankMonth(
+      [
+        named('a', '2026-11-02', -10.1, 'KAUPPA A'),
+        named('b', '2026-11-09', -20.2, 'Kauppa A'),
+        named('c', '2026-11-05', -50, 'KAUPPA B'),
+        named('d', '2026-11-06', 5, 'KAUPPA B'),
+        named('e', '2026-10-06', -99, 'KAUPPA B'),
+      ],
+      categories,
+      '2026-11',
+    ).categoryRows
+    expect(row.payees.map((p) => [p.name, p.spent, p.transactions.map((t) => t.id)])).toEqual([
+      ['KAUPPA B', 45, ['d', 'c']],
+      ['Kauppa A', 30.3, ['b', 'a']],
+    ])
+    expect(row.items).toBe(4)
+  })
+
+  it('ei sisällytä luokittelemattomiin saapuneita rahoja', () => {
+    const row = month.categoryRows.find((r) => r.id === null)!
+    expect(row.payees.flatMap((p) => p.transactions.map((t) => t.amount))).toEqual([-7])
+  })
+
   it('kertoo tuonnin tapahtumien määrän ja aikavälin', () => {
     const imports = [
       { id: 'tuonti', importedAt: '2026-12-02T10:00:00Z' },

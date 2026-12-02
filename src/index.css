@@ -1867,3 +1867,77 @@ html {
 .rule-offer .quick-actions {
   margin: 0;
 }
+
+/* Avattava kategoria: kaupat ja saajat palkin alla */
+.cat-open summary {
+  list-style: none;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.cat-open summary::-webkit-details-marker {
+  display: none;
+}
+
+.cat-open summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.cat-open-chevron {
+  margin-left: 4px;
+  vertical-align: middle;
+  transition: transform 0.15s ease;
+}
+
+.cat-open[open] .cat-open-chevron {
+  transform: rotate(180deg);
+}
+
+.payee-list,
+.payee-dates {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.payee-list {
+  margin-top: 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+
+.payee-list > li {
+  padding: 6px 0;
+}
+
+.payee-head,
+.payee-dates li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.payee-head {
+  font-size: 0.9rem;
+}
+
+.payee-name,
+.payee-dates li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.payee-head .payee-sum {
+  font-weight: 600;
+}
+
+.payee-sum {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.payee-dates {
+  margin-top: 2px;
+  font-size: 0.8rem;
+}
