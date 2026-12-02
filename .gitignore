@@ -28,3 +28,7 @@ dist-ssr
 
 # Playwright MCP:n tuottamat tiedostot (kuvakaappaukset, lokit)
 .playwright-mcp/
+
+# Playwright-testien tulokset
+test-results/
+playwright-report/
