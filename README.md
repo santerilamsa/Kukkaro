@@ -1,7 +1,8 @@
 # Ostostenseuranta
 
 Sovellus kuittien ja ostosten seurantaan: kuukauden menot, säästöt, tuoteryhmät,
-kaupat ja hintakehitys. Kuitin voi lukea kuvasta tai kirjata käsin.
+kaupat ja hintakehitys. Kuitin voi lukea kuvasta tai kirjata käsin. Lisäksi
+S-Pankin PDF-tiliotteelta näkee, mihin koko kuukauden rahat kuluivat.
 
 https://ostostenseuranta.vercel.app/
 
@@ -23,6 +24,23 @@ https://ostostenseuranta.vercel.app/
 - **Yksittäinen ostos:** yhden tuotteen nopea kirjaus.
 - **Kaikki ostokset:** selaa, muokkaa ja poista kirjauksia.
 
+### Tiliote (S-Pankki)
+
+1. Lataa tiliote PDF-tiedostona S-Pankin verkkopankista.
+2. Valitse **Tiliote → Tuo tiliote**, avaa tiedosto, tarkista esikatselu ja paina
+   **Tallenna tapahtumat**. Jos saldot eivät täsmää, sivu varoittaa siitä.
+3. **Tilimenot** näyttää kuukauden menot, tulot ja menot kategorioittain.
+4. Korjaa väärä tai puuttuva kategoria listasta. Sovellus kysyy, käytetäänkö samaa
+   kategoriaa jatkossakin: tallenna sääntö ja lyhennä hakusanaa tarvittaessa
+   (esimerkiksi `ABC KEMPELE` → `ABC`). Säännöt voi poistaa kohdasta **Omat säännöt**.
+5. Omalle tilille siirretty raha merkitään kategoriaan **Omat siirrot**, jolloin sitä
+   ei lasketa menoksi.
+6. Tiliotteen voi poistaa kohdasta **Tuodut tiliotteet**. Poisto on pysyvä.
+
+PDF luetaan omalla laitteellasi. Tiedostoa, tilinumeroita tai kortin numeroa ei
+tallenneta. Saman tapahtuman tuominen uudelleen ei luo kaksoiskappaletta.
+Tilitapahtumia ei lasketa yhteen kuittien kanssa, joten sama ostos ei näy kahdesti.
+
 ### Seuranta
 
 - **Etusivu** ja **Kuukausiyhteenveto:** kuukauden menot.
@@ -37,6 +55,7 @@ https://ostostenseuranta.vercel.app/
 - **Build:** Vite
 - **Tietokanta ja kirjautuminen:** Supabase (PostgreSQL, Auth, rivitason suojaus)
 - **Kuitin tekstintunnistus:** Tesseract.js (toimii selaimessa)
+- **Tiliotteen luku:** PDF.js ja oma pankkikohtainen jäsennin (toimii selaimessa)
 - **Testit, lint ja CI:** Vitest, Oxlint, GitHub Actions
 - **Julkaisu:** Vercel
 
@@ -44,7 +63,7 @@ https://ostostenseuranta.vercel.app/
 
 Sovelluksen käyttäjän ei tarvitse tehdä näitä, vaan yllä oleva käyttöohje riittää.
 
-Tarvitset Node.js 22:n (vähintään 22.12) ja Supabase-projektin.
+Tarvitset Node.js 22:n (vähintään 22.13) ja Supabase-projektin.
 
 1. Asenna riippuvuudet:
 
@@ -74,3 +93,18 @@ Tarvitset Node.js 22:n (vähintään 22.12) ja Supabase-projektin.
    ```bash
    npm test
    ```
+
+6. Selaintestit (E2E) käyvät läpi kuitin ja tiliotteen polut oikeaa tietokantaa
+   vasten. **Käytä erillistä testitiliä.** Aseta tunnukset ympäristömuuttujiin
+   `E2E_EMAIL` ja `E2E_PASSWORD`, asenna selain kerran ja aja testit:
+
+   ```bash
+   npx playwright install chromium
+   ```
+
+   ```bash
+   npm run test:e2e
+   ```
+
+   Ilman tunnuksia testit ohitetaan. Tietokannan rivitason suojauksen voi tarkistaa
+   ajamalla `supabase/tests/bank_rls.sql` Supabasen SQL Editorissa.

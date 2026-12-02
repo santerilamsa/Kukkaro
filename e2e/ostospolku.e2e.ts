@@ -1,19 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-
-// Testitilin tunnukset tulevat ympäristömuuttujista, niitä ei kirjoiteta koodiin
-const email = process.env.E2E_EMAIL
-const password = process.env.E2E_PASSWORD
+import { hasCredentials, login, skipReason } from './helpers'
 
 // Yksilöllinen nimi: testi koskee ja siivoaa vain itse luomaansa kuittia
 const store = `E2E-kauppa ${Date.now()}`
-
-async function login(page: Page) {
-  await page.goto('./')
-  await page.getByLabel('Sähköposti').fill(email!)
-  await page.getByLabel('Salasana').fill(password!)
-  await page.getByRole('button', { name: 'Kirjaudu', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Etusivu' })).toBeVisible()
-}
 
 /** Etusivun kuluvan kuun menot sentteinä, jottei liukulukupyöristys häiritse */
 async function monthSpentCents(page: Page) {
@@ -36,7 +25,7 @@ async function deleteOpenReceipt(page: Page) {
 }
 
 test.describe('kuitin lisäys, muokkaus ja poisto', () => {
-  test.skip(!email || !password, 'Aseta ympäristömuuttujat E2E_EMAIL ja E2E_PASSWORD')
+  test.skip(!hasCredentials, skipReason)
 
   let needsCleanup = false
 
