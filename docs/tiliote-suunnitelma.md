@@ -1,6 +1,6 @@
 # Tiliotteen PDF-tuonti (S-Pankki) – suunnitelma
 
-Haara: `feature/tiliote-tuonti`
+Tila 2.12.2026: vaiheet 1–6 tehty. Jokaisella vaiheella oli oma haaransa ja pull requestinsa.
 
 Käyttäjä lataa S-Pankin tiliotteen PDF-tiedostona. Sovellus lukee sen, luokittelee
 menot ja näyttää, mihin raha kuluu kuukausittain. (CSV-vientiä ei ole varmistettu
@@ -70,16 +70,16 @@ Valikkoon uusi osio **Tiliote**:
 
 - **Tuo tiliote** (`/tiliote/tuonti`): tiedoston valinta tai raahaus, esikatselu, tallennus.
 - **Tilimenot** (`/tiliote`): kuukauden menot kategorioittain, tapahtumalista, kategorian
-  korjaus, luokittelemattomat ensin esiin.
+  korjaus, luokittelemattomien suodatus, omat säännöt ja tiliotteen poisto.
 
 ## Vaiheet (yksi commit per vaihe)
 
-1. Jäsennys: PDF-tekstin poiminta, S-Pankin adapteri ja testit (keksityt tekstirivit).
-2. Valmiit säännöt ja luokittelu testeineen.
-3. Migraatio: taulut, RLS, tuonti-RPC ja `bankData.ts` (koodi tehty, migraatio ajettava Supabasessa).
+1. Jäsennys: PDF-tekstin poiminta, S-Pankin adapteri ja testit (keksityt tekstirivit) ✅.
+2. Valmiit säännöt ja luokittelu testeineen ✅.
+3. Migraatio: taulut, RLS, tuonti-RPC ja `bankData.ts` ✅ (migraatio ja RLS-testi ajettu).
 4. Tuontisivu ja esikatselu ✅ (`pages/BankImport.tsx`, `lib/bank/preview.ts`).
 5. Tilimenot-näkymä ja käsin korjaus ✅ (`pages/BankMonth.tsx`, `lib/bank/monthView.ts`), haara `feature/tilimenot`.
-6. README ja E2E-testi, sitten pull request mainiin.
+6. README ja E2E-testi (`e2e/tiliote.e2e.ts`) ✅.
 
 Oppivat säännöt ✅ (`lib/bank/rules.ts`, `components/RuleOffer.tsx`), haara `feature/oppivat-saannot`.
 
@@ -90,13 +90,13 @@ kuitin ja tapahtuman yhdistäminen.
 
 - Migraatio ajetaan käsin Supabasessa. Se kohdistuu tuotantokantaan, mutta vain lisää
   uusia tauluja, joten nykyinen versio toimii ennallaan.
-- CI ajetaan haaralle vasta, kun pull request on avattu.
+- CI ajetaan jokaisesta pushista. E2E-testit ajetaan käsin, koska ne käyttävät oikeaa tietokantaa.
 
 ## Avoinna
 
-Jäsennin perustuu tiliotteesta kopioituihin riveihin. Varmistamatta:
+Oikealla tiliotteella (49 tapahtumaa) alku- ja loppusaldo löytyivät ja täsmäsivät.
+Varmistamatta:
 
-- loppusaldon rivi ja otteen lopun yhteenvedot
-- sivunvaihdon ylä- ja alatunnisteet
-- (varmistettu: tuhaterotin on välilyönti, `1 234,56`)
-- tuottaako `pdfjs-dist` samanlaiset rivit kuin käsin kopiointi
+- jäävätkö sivunvaihdon ylä- ja alatunnisteet tai otteen lopun yhteenvedot jonkin
+  tapahtuman viestiin
+- toimiiko jäsennin muilla tilityypeillä

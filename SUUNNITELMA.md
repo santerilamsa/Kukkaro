@@ -1,5 +1,10 @@
 # Ostostenseuranta – suunnitelma
 
+> Alkuperäinen suunnitelma. Toteutuksessa kuitti luetaan Tesseract.js:llä selaimessa
+> (ei Claude API:a eikä Edge Functionia), eikä kuitin kuvaa tallenneta. Nykyiset
+> toiminnot on kuvattu [README:ssä](README.md) ja tiliotteen tuonti tiedostossa
+> [docs/tiliote-suunnitelma.md](docs/tiliote-suunnitelma.md).
+
 Sovellus, johon lisätään kuitteja (kuvana tai käsin). Se laskee kuukauden menot ja
 alennuksista syntyneet säästöt (esim. -30 % lihasta).
 
