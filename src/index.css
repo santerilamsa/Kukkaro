@@ -1941,3 +1941,68 @@ html {
   margin-top: 2px;
   font-size: 0.8rem;
 }
+
+/* ---------- Etusivun hyllyhinta ja alennustarra ---------- */
+.home-heading,
+.home .budget-card .card-label {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
+
+.month-summary .summary-grid {
+  margin-bottom: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.summary-value.shelf-price {
+  font-family: var(--font-display);
+  font-size: clamp(3.4rem, 14vw, 5.5rem);
+  font-weight: 700;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+.shelf-cents,
+.shelf-currency {
+  font-size: 0.5em;
+  vertical-align: top;
+  position: relative;
+  top: 0.14em;
+}
+
+.shelf-currency {
+  color: var(--muted);
+}
+
+/* Kuin hyllyn reunaan liimattu alennustarra: ainoa vino ja täysin oranssi pinta */
+.sticker {
+  padding: 12px 20px;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: 4px;
+  transform: rotate(-3deg);
+  margin-right: 8px;
+}
+
+.sticker .summary-caption {
+  color: inherit;
+  font-weight: 600;
+}
+
+.sticker .summary-value {
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-weight: 700;
+}
+
+.sticker-rate {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
