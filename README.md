@@ -1,44 +1,40 @@
 # Ostostenseuranta
 
-Sovellus kuittien ja ostosten seurantaan: kuukauden menot, alennuksista syntyneet
-säästöt, tuoteryhmät, kaupat ja tuotteiden hintakehitys. Kuitin voi lukea kuvasta
-(tekstintunnistus selaimessa) tai kirjata käsin.
+Sovellus kuittien ja ostosten seurantaan: kuukauden menot, säästöt, tuoteryhmät,
+kaupat ja hintakehitys. Kuitin voi lukea kuvasta tai kirjata käsin.
 
-Tekniikka: React + TypeScript (Vite), Supabase (tietokanta ja kirjautuminen),
-Tesseract.js (kuitin luku). Tarkempi suunnitelma: [SUUNNITELMA.md](SUUNNITELMA.md).
+## Teknologiapino
 
-## Kehitys omalla koneella
+- **Käyttöliittymä:** React 19, TypeScript, React Router
+- **Build:** Vite
+- **Tietokanta ja kirjautuminen:** Supabase (PostgreSQL, Auth, rivitason suojaus)
+- **Kuitin tekstintunnistus:** Tesseract.js (toimii selaimessa)
+- **Lint ja CI:** Oxlint, GitHub Actions
+- **Julkaisu:** Vercel
 
-1. Asenna riippuvuudet: `npm install`
-2. Kopioi `.env.example` tiedostoksi `.env` ja täytä Supabase-projektin tiedot
-   (Supabase → Project Settings → API Keys ja Data API).
-3. Käynnistä: `npm run dev` ja avaa näytetty osoite.
+## Käynnistys
 
-Tietokannan rakenne on kansiossa `supabase/migrations/`. Uudet tiedostot ajetaan
-Supabasen SQL Editorissa vanhimmasta uusimpaan.
+Tarvitset Node.js 22:n (vähintään 22.12) ja Supabase-projektin.
 
-## Julkaisu (Vercel)
+1. Asenna riippuvuudet:
 
-Sovellus julkaistaan Verceliin, joka rakentaa ja julkaisee sen automaattisesti
-jokaisesta `main`-haaran pushista.
+   ```bash
+   npm install
+   ```
 
-Ensimmäisellä kerralla:
+2. Aja Supabasen SQL Editorissa kansion `supabase/migrations/` tiedostot
+   vanhimmasta uusimpaan.
 
-1. Kirjaudu osoitteessa vercel.com GitHub-tunnuksilla.
-2. **Add New → Project** → valitse `Ostostenseuranta` (anna Vercelille pääsy repoon).
-3. Framework tunnistuu automaattisesti (Vite). Lisää **Environment Variables**:
-   - `VITE_SUPABASE_URL` – sama kuin `.env`-tiedostossa
-   - `VITE_SUPABASE_ANON_KEY` – sama kuin `.env`-tiedostossa (publishable key)
-4. **Deploy**. Sovellus saa osoitteen, esim. `https://ostostenseuranta.vercel.app`.
-5. Supabasessa: **Authentication → URL Configuration**
-   - **Site URL**: Vercelin osoite
-   - **Redirect URLs**: lisää Vercelin osoite ja `http://localhost:5173`
+3. Kopioi `.env.example` tiedostoksi `.env` ja täytä Supabase-projektin tiedot
+   (Project Settings → API):
 
-## Puhelimeen
+   ```
+   VITE_SUPABASE_URL=https://xxxx.supabase.co
+   VITE_SUPABASE_ANON_KEY=xxxx
+   ```
 
-Avaa Vercelin osoite puhelimen selaimessa ja kirjaudu sisään, sitten:
+4. Käynnistä kehityspalvelin ja avaa näytetty osoite (oletus http://localhost:5173):
 
-- **iPhone (Safari):** Jaa-painike → **Lisää Koti-valikkoon**
-- **Android (Chrome):** ⋮-valikko → **Asenna sovellus** / **Lisää aloitusnäyttöön**
-
-Sovellus aukeaa omana kuvakkeenaan ilman selaimen palkkeja.
+   ```bash
+   npm run dev
+   ```
