@@ -22,5 +22,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Testit
+        run: npm test
+
       - name: Tyyppitarkistus ja build
         run: npm run build
