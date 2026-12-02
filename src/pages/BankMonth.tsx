@@ -3,21 +3,37 @@ import { Link, useSearchParams } from 'react-router'
 import { Trash2 } from 'lucide-react'
 import CategoryBars from '../components/CategoryBars'
 import MonthSwitch from '../components/MonthSwitch'
+import RuleOffer from '../components/RuleOffer'
 import {
+  applyRule,
   deleteImport,
+  deleteRule,
   fetchImports,
+  fetchRules,
   fetchSpendingCategories,
   fetchTransactions,
+  saveRule,
   setTransactionCategory,
   type BankImport,
+  type SavedRule,
   type SavedTransaction,
   type SpendingCategory,
 } from '../lib/bank/bankData'
+import { normalize } from '../lib/bank/categorize'
 import { bankMonth, importSummaries, latestMonth, type ImportSummary } from '../lib/bank/monthView'
+import { defaultKeyword, transactionsForRule } from '../lib/bank/rules'
 import { formatDate, formatEur } from '../lib/format'
 import { currentMonthKey, isMonthKey } from '../lib/stats'
 
-type Data = { transactions: SavedTransaction[]; categories: SpendingCategory[]; imports: BankImport[] }
+type Data = {
+  transactions: SavedTransaction[]
+  categories: SpendingCategory[]
+  imports: BankImport[]
+  rules: SavedRule[]
+}
+
+/** Ehdotus säännöksi juuri korjatun tapahtuman alla, tai tallennuksen tulos */
+type Offer = { txId: string; categoryId: string; keyword: string; saving: boolean; error?: string; done?: string }
 
 /** Aikaleima paikallisen ajan päivämääräksi "2026-12-02" */
 const localDate = (timestamp: string) => new Date(timestamp).toLocaleDateString('sv-SE')
@@ -32,12 +48,17 @@ export default function BankMonth() {
   const [onlyUncategorized, setOnlyUncategorized] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteStatus, setDeleteStatus] = useState<{ error: boolean; text: string } | null>(null)
+  const [offer, setOffer] = useState<Offer | null>(null)
+  const [ruleError, setRuleError] = useState<string | null>(null)
   const [params, setParams] = useSearchParams()
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchTransactions(), fetchSpendingCategories(), fetchImports()])
-      .then(([transactions, categories, imports]) => !cancelled && setData({ transactions, categories, imports }))
+    Promise.all([fetchTransactions(), fetchSpendingCategories(), fetchImports(), fetchRules()])
+      .then(
+        ([transactions, categories, imports, rules]) =>
+          !cancelled && setData({ transactions, categories, imports, rules }),
+      )
       .catch((e: Error) => !cancelled && setLoadError(e.message))
     return () => {
       cancelled = true
@@ -77,8 +98,12 @@ export default function BankMonth() {
   // Oletuksena uusin kuukausi, jolta on tapahtumia: tiliote tuodaan yleensä jälkikäteen
   const month = isMonthKey(kk) ? kk : (latestMonth(data.transactions) ?? currentMonthKey())
   const view = bankMonth(data.transactions, data.categories, month)
+  // Juuri korjattu rivi pysyy näkyvissä suodatettunakin, kunnes sääntöehdotus on käsitelty
   const filtered = onlyUncategorized && view.uncategorized > 0
-  const rows = filtered ? view.transactions.filter((t) => t.categoryId === null) : view.transactions
+  const rows = filtered
+    ? view.transactions.filter((t) => t.categoryId === null || t.id === offer?.txId)
+    : view.transactions
+  const categoryName = (id: string) => data.categories.find((c) => c.id === id)?.name ?? ''
 
   async function changeCategory(id: string, categoryId: string | null) {
     setSaving(id)
@@ -86,10 +111,44 @@ export default function BankMonth() {
     try {
       await setTransactionCategory(id, categoryId)
       setData((d) => d && { ...d, transactions: d.transactions.map((t) => (t.id === id ? { ...t, categoryId } : t)) })
+      const tx = data?.transactions.find((t) => t.id === id)
+      setOffer(categoryId && tx ? { txId: id, categoryId, keyword: defaultKeyword(tx), saving: false } : null)
     } catch (err) {
       setSaveError(`Kategorian tallennus epäonnistui: ${(err as Error).message}`)
     } finally {
       setSaving(null)
+    }
+  }
+
+  async function createRule(current: Offer) {
+    if (!data) return
+    setOffer({ ...current, saving: true, error: undefined })
+    try {
+      const rule = await saveRule(normalize(current.keyword), current.categoryId)
+      setData((d) => d && { ...d, rules: [...d.rules.filter((r) => r.id !== rule.id), rule] })
+      const ids = transactionsForRule(data.transactions, data.rules, rule.keyword).map((t) => t.id)
+      await applyRule(ids, rule.categoryId)
+      setData(
+        (d) =>
+          d && {
+            ...d,
+            transactions: d.transactions.map((t) => (ids.includes(t.id) ? { ...t, categoryId: rule.categoryId } : t)),
+          },
+      )
+      setOffer({ ...current, saving: false, done: `Sääntö tallennettu. Kategoria asetettu: ${countText(ids.length)}.` })
+    } catch (err) {
+      setOffer({ ...current, saving: false, error: `Säännön tallennus epäonnistui: ${(err as Error).message}` })
+    }
+  }
+
+  async function removeRule(rule: SavedRule) {
+    if (!window.confirm(`Poistetaanko sääntö ”${rule.keyword}”?\n\nJo luokitellut tapahtumat säilyvät ennallaan.`)) return
+    setRuleError(null)
+    try {
+      await deleteRule(rule.id)
+      setData((d) => d && { ...d, rules: d.rules.filter((r) => r.id !== rule.id) })
+    } catch (err) {
+      setRuleError(`Säännön poisto epäonnistui: ${(err as Error).message}`)
     }
   }
 
@@ -199,7 +258,7 @@ export default function BankMonth() {
                   className={`bank-category ${t.categoryId === null ? 'is-missing' : ''}`}
                   aria-label={`Kategoria: ${t.counterparty}, ${formatDate(t.paidOn)}`}
                   value={t.categoryId ?? ''}
-                  disabled={saving !== null || deleting}
+                  disabled={saving !== null || deleting || offer?.saving}
                   onChange={(e) => changeCategory(t.id, e.target.value || null)}
                 >
                   <option value="">Luokittelematta</option>
@@ -209,11 +268,54 @@ export default function BankMonth() {
                     </option>
                   ))}
                 </select>
+                {offer?.txId === t.id && (
+                  <RuleOffer
+                    keyword={offer.keyword}
+                    category={categoryName(offer.categoryId)}
+                    transaction={t}
+                    matchCount={transactionsForRule(data.transactions, data.rules, offer.keyword).length}
+                    saving={offer.saving}
+                    error={offer.error}
+                    done={offer.done}
+                    onChange={(keyword) => setOffer({ ...offer, keyword, error: undefined })}
+                    onSave={() => createRule(offer)}
+                    onClose={() => setOffer(null)}
+                  />
+                )}
               </li>
             ))}
           </ul>
         )}
       </div>
+
+      {(data.rules.length > 0 || ruleError) && (
+        <div className="card">
+          <div className="card-label">Omat säännöt</div>
+          {ruleError && (
+            <p className="alert alert-error" role="alert">
+              {ruleError}
+            </p>
+          )}
+          <ul className="mini-list">
+            {data.rules.map((r) => (
+              <li key={r.id} className="bank-import">
+                <div className="receipt-main">
+                  <div className="text-strong">{r.keyword}</div>
+                  <div className="muted receipt-meta">{categoryName(r.categoryId)}</div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  aria-label={`Poista sääntö ${r.keyword}`}
+                  onClick={() => removeRule(r)}
+                >
+                  <Trash2 size={16} /> Poista
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="card">
         <div className="card-label">Tuodut tiliotteet</div>

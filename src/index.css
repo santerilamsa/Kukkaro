@@ -1843,3 +1843,27 @@ html {
   gap: 8px 12px;
   padding: 12px 8px;
 }
+
+/* Sääntöehdotus korjatun tapahtuman alla */
+.rule-offer {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: var(--accent-soft);
+  border-radius: 10px;
+}
+
+.rule-offer p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.rule-offer .field input {
+  width: 100%;
+  font-size: 1rem;
+}
+
+.rule-offer .quick-actions {
+  margin: 0;
+}
