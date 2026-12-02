@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { ArrowDownRight, ArrowUpRight, ChevronRight, CirclePlus, ScanLine } from 'lucide-react'
 import CategoryBars from '../components/CategoryBars'
+import ShelfPrice from '../components/ShelfPrice'
 import { formatDate, formatEur } from '../lib/format'
 import { savedOf } from '../lib/receipts'
 import {
@@ -51,7 +52,7 @@ export default function Home() {
   const recent = receipts.slice(0, 5)
 
   return (
-    <section>
+    <section className="home">
       <h1>Etusivu</h1>
 
       <div className="quick-actions">
@@ -64,20 +65,25 @@ export default function Home() {
       </div>
 
       <div className="card month-summary">
-        <div className="card-label">{monthTitle(month)}</div>
+        <h2 className="home-heading">{monthTitle(month)}</h2>
         <div className="summary-grid">
           <div>
             <div className="summary-caption">Menot</div>
-            <div className="summary-value">{formatEur(t.spent)}</div>
+            <div className="summary-value shelf-price">
+              <ShelfPrice value={t.spent} />
+            </div>
           </div>
-          <div>
-            <div className="summary-caption">Säästit alennuksista</div>
-            <div className="summary-value saved">{formatEur(t.saved)}</div>
-          </div>
+          {t.saved > 0 && (
+            <div className="sticker">
+              <div className="summary-caption">Säästit alennuksista</div>
+              <div className="summary-value">{formatEur(t.saved)}</div>
+              {savingsRate(t) > 0 && <div className="sticker-rate">−{savingsRate(t)} % hinnoista</div>}
+            </div>
+          )}
         </div>
         <p className="summary-notes muted">
           {t.count} {t.count === 1 ? 'ostos' : 'ostosta'}
-          {t.saved > 0 && <> · alennukset pienensivät hintoja {savingsRate(t)} %</>}
+          {t.saved === 0 && ', ei vielä alennuksia'}
         </p>
         {change !== null && (
           <p className={`summary-change ${change <= 0 ? 'is-down' : 'is-up'}`}>
@@ -97,7 +103,7 @@ export default function Home() {
       <div className="home-columns">
         <div className="card">
           <div className="card-head">
-            <div className="card-label">Mihin rahat menivät</div>
+            <h2 className="home-heading">Mihin rahat menivät</h2>
             <Link to="/tuoteryhmat" className="card-link">
               Tuoteryhmät <ChevronRight size={16} />
             </Link>
@@ -118,7 +124,7 @@ export default function Home() {
 
         <div className="card">
           <div className="card-head">
-            <div className="card-label">Viimeisimmät ostokset</div>
+            <h2 className="home-heading">Viimeisimmät ostokset</h2>
             <Link to="/kuitit" className="card-link">
               Kaikki <ChevronRight size={16} />
             </Link>
@@ -139,7 +145,7 @@ export default function Home() {
                       <div className="receipt-main">
                         <div className="receipt-store">{title}</div>
                         <div className="muted receipt-meta">
-                          {formatDate(r.purchased_on)} · {single ? 'yksittäinen' : 'kuitti'}
+                          {formatDate(r.purchased_on)}, {single ? 'yksittäinen' : 'kuitti'}
                         </div>
                       </div>
                       <div className="receipt-sums">
