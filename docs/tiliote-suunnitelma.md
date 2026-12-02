@@ -81,7 +81,9 @@ Valikkoon uusi osio **Tiliote**:
 5. Tilimenot-näkymä ja käsin korjaus ✅ (`pages/BankMonth.tsx`, `lib/bank/monthView.ts`), haara `feature/tilimenot`.
 6. README ja E2E-testi, sitten pull request mainiin.
 
-Myöhemmin: oppivat säännöt, kuukausivertailu, toistuvat maksut, toinen pankki,
+Oppivat säännöt ✅ (`lib/bank/rules.ts`, `components/RuleOffer.tsx`), haara `feature/oppivat-saannot`.
+
+Myöhemmin: kuukausivertailu, toistuvat maksut, toinen pankki,
 kuitin ja tapahtuman yhdistäminen.
 
 ## Huomioitavaa

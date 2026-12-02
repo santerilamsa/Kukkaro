@@ -16,6 +16,50 @@ export async function fetchOwnRules(): Promise<OwnRule[]> {
   return rows.map((r) => ({ keyword: r.keyword, category: r.spending_categories.name }))
 }
 
+/** Tallennettu sääntö näytettäväksi ja poistettavaksi */
+export type SavedRule = { id: string; keyword: string; categoryId: string }
+
+type RuleRow = { id: string; keyword: string; category_id: string }
+
+const toRule = (r: RuleRow): SavedRule => ({ id: r.id, keyword: r.keyword, categoryId: r.category_id })
+
+export async function fetchRules(): Promise<SavedRule[]> {
+  const rows = check(await db().from('category_rules').select('id, keyword, category_id').order('keyword'))
+  return (rows as RuleRow[]).map(toRule)
+}
+
+/** Luo säännön tai vaihtaa saman hakusanan kategorian */
+export async function saveRule(keyword: string, categoryId: string): Promise<SavedRule> {
+  const row = check(
+    await db()
+      .from('category_rules')
+      .upsert({ keyword, category_id: categoryId }, { onConflict: 'user_id,keyword' })
+      .select('id, keyword, category_id')
+      .single(),
+  )
+  return toRule(row as unknown as RuleRow)
+}
+
+/** Poistaa säännön; jo luokiteltuihin tapahtumiin ei kosketa */
+export async function deleteRule(id: string): Promise<void> {
+  check(await db().from('category_rules').delete().eq('id', id).select('id').single())
+}
+
+/** Osoitteen pituus on rajallinen, joten tunnisteet lähetetään erissä */
+const ID_BATCH = 100
+
+/** Asettaa säännön kategorian tapahtumille. Saman voi ajaa uudelleen, jos jokin erä epäonnistui. */
+export async function applyRule(ids: string[], categoryId: string): Promise<void> {
+  for (let from = 0; from < ids.length; from += ID_BATCH) {
+    check(
+      await db()
+        .from('bank_transactions')
+        .update({ category_id: categoryId, category_source: 'own' })
+        .in('id', ids.slice(from, from + ID_BATCH)),
+    )
+  }
+}
+
 export type SavedTransaction = {
   id: string
   paidOn: string

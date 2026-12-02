@@ -60,7 +60,7 @@ describe('valmiit säännöt', () => {
 
 describe('omat säännöt', () => {
   it('ohittavat valmiit säännöt kirjainkoosta riippumatta', () => {
-    expect(categorize(tx('ABC ESIMERKKI'), [{ keyword: 'abc esim', category: 'Ruoka' }])).toEqual({
+    expect(categorize(tx('ABC ESIMERKKI'), [{ keyword: 'abc esimerkki', category: 'Ruoka' }])).toEqual({
       category: 'Ruoka',
       source: 'own',
     })
@@ -77,6 +77,12 @@ describe('omat säännöt', () => {
       { keyword: 'kioski esimerkki', category: 'Viihde' },
     ]
     expect(categorize(tx('KIOSKI ESIMERKKI'), rules).category).toBe('Viihde')
+  })
+
+  it('osuu vain kokonaisiin sanoihin', () => {
+    const rules = [{ keyword: 'abc', category: 'Liikenne' }]
+    expect(categorize(tx('ABC KEMPELE'), rules).source).toBe('own')
+    expect(categorize(tx('ABCDE OY'), rules).category).toBeNull()
   })
 
   it('ohittaa tyhjän hakusanan', () => {

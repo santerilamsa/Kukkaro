@@ -22,7 +22,7 @@ export const DEFAULT_CATEGORIES = [
 
 export type DefaultCategory = (typeof DEFAULT_CATEGORIES)[number]['name']
 
-/** Käyttäjän oma sääntö: jos hakusana löytyy saajasta tai viestistä, valitaan kategoria */
+/** Käyttäjän oma sääntö: jos hakusana löytyy kokonaisina sanoina saajasta tai viestistä, valitaan kategoria */
 export type OwnRule = { keyword: string; category: string }
 
 export type Categorization = { category: string | null; source: 'own' | 'builtin' | null }
@@ -48,7 +48,7 @@ const BUILTIN: [DefaultCategory, string[]][] = [
 ]
 
 /** Isot kirjaimet; väliviivat, pisteet ja muut erottimet välilyönneiksi */
-const normalize = (text: string) =>
+export const normalize = (text: string) =>
   text
     .toLocaleUpperCase('fi')
     .replace(/['’]/g, '')
@@ -77,22 +77,25 @@ function builtinCategory(tx: BankTransaction): DefaultCategory | null {
   return tx.amount > 0 ? 'Tulot' : null
 }
 
-function ownCategory(tx: BankTransaction, rules: readonly OwnRule[]): string | null {
+/** Tapahtumaan osuvista säännöistä tarkin eli pisin hakusana, tai null */
+export function matchingRule<T extends { keyword: string }>(
+  tx: { counterparty: string; message: string | null },
+  rules: readonly T[],
+): T | null {
   const text = normalize(`${tx.counterparty} ${tx.message ?? ''}`)
-  let best: { length: number; category: string } | null = null
+  let best: { length: number; rule: T } | null = null
   for (const rule of rules) {
     const keyword = normalize(rule.keyword)
-    // Pisin osuva hakusana on tarkin
-    if (keyword && text.includes(keyword) && (!best || keyword.length > best.length)) {
-      best = { length: keyword.length, category: rule.category }
+    if (keyword && matches(text, keyword) && (!best || keyword.length > best.length)) {
+      best = { length: keyword.length, rule }
     }
   }
-  return best?.category ?? null
+  return best?.rule ?? null
 }
 
 export function categorize(tx: BankTransaction, rules: readonly OwnRule[] = []): Categorization {
-  const own = ownCategory(tx, rules)
-  if (own !== null) return { category: own, source: 'own' }
+  const own = matchingRule(tx, rules)
+  if (own) return { category: own.category, source: 'own' }
   const builtin = builtinCategory(tx)
   return { category: builtin, source: builtin === null ? null : 'builtin' }
 }
