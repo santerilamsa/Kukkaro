@@ -25,3 +25,6 @@ dist-ssr
 
 # Ympäristömuuttujat (salaisuudet)
 .env
+
+# Playwright MCP:n tuottamat tiedostot (kuvakaappaukset, lokit)
+.playwright-mcp/
