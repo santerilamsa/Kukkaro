@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react'
+import { Link } from 'react-router'
 import { FileUp, RotateCcw, Save } from 'lucide-react'
 import { fetchOwnRules, fetchSpendingCategories, importTransactions, type SpendingCategory } from '../lib/bank/bankData'
 import { readPdfLines } from '../lib/bank/pdfText'
@@ -102,7 +103,7 @@ export default function BankImport() {
         )}
         {state.step === 'saved' && (
           <p className="alert alert-info" role="status">
-            {state.message}
+            {state.message} <Link to="/tiliote">Näytä tilimenot</Link>
           </p>
         )}
       </div>

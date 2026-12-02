@@ -1,4 +1,4 @@
-import { check, db } from '../db'
+import { check, db, fetchPages } from '../db'
 import type { Categorization, CategoryKind, OwnRule } from './categorize'
 import type { BankTransaction } from './types'
 
@@ -14,6 +14,58 @@ export async function fetchOwnRules(): Promise<OwnRule[]> {
     await db().from('category_rules').select('keyword, spending_categories (name)').order('keyword'),
   ) as unknown as { keyword: string; spending_categories: { name: string } }[]
   return rows.map((r) => ({ keyword: r.keyword, category: r.spending_categories.name }))
+}
+
+export type SavedTransaction = {
+  id: string
+  paidOn: string
+  amount: number
+  counterparty: string
+  message: string | null
+  categoryId: string | null
+}
+
+type TransactionRow = {
+  id: string
+  paid_on: string
+  amount: number | string
+  counterparty: string
+  message: string | null
+  category_id: string | null
+}
+
+/** Kaikki tallennetut tapahtumat, uusin ensin */
+export async function fetchTransactions(): Promise<SavedTransaction[]> {
+  const rows = await fetchPages<TransactionRow>((from, to) =>
+    db()
+      .from('bank_transactions')
+      .select('id, paid_on, amount, counterparty, message, category_id', { count: 'exact' })
+      .order('paid_on', { ascending: false })
+      // Arkistointitunnus on käyttäjällä yksikäsitteinen, joten sivut eivät mene päällekkäin
+      .order('archive_id', { ascending: false })
+      .range(from, to),
+  )
+  return rows.map((r) => ({
+    id: r.id,
+    paidOn: r.paid_on,
+    amount: Number(r.amount),
+    counterparty: r.counterparty,
+    message: r.message,
+    categoryId: r.category_id,
+  }))
+}
+
+/** Käsin tehty korjaus; null palauttaa tapahtuman luokittelemattomaksi */
+export async function setTransactionCategory(id: string, categoryId: string | null): Promise<void> {
+  check(
+    await db()
+      .from('bank_transactions')
+      .update({ category_id: categoryId, category_source: categoryId === null ? null : 'manual' })
+      .eq('id', id)
+      // single() antaa virheen, jos riviä ei löytynyt eikä mitään muuttunut
+      .select('id')
+      .single(),
+  )
 }
 
 export type CategorizedTransaction = BankTransaction & Categorization

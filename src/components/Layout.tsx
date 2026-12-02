@@ -5,6 +5,7 @@ import {
   CalendarDays,
   CirclePlus,
   FileUp,
+  Landmark,
   LayoutGrid,
   LogOut,
   Menu,
@@ -52,7 +53,10 @@ const navSections: NavSection[] = [
   },
   {
     title: 'Tiliote',
-    items: [{ to: '/tiliote/tuonti', label: 'Tuo tiliote', icon: FileUp }],
+    items: [
+      { to: '/tiliote', label: 'Tilimenot', icon: Landmark },
+      { to: '/tiliote/tuonti', label: 'Tuo tiliote', icon: FileUp },
+    ],
   },
   {
     title: 'Käyttäjä',
@@ -87,11 +91,13 @@ export default function Layout() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
+  // Tarkka osuma ensin, jotta alasivu (/tiliote/tuonti) ei saa yläsivun nimeä
+  const items = navSections.flatMap((s) => s.items)
   const current =
-    navSections
-      .flatMap((s) => s.items)
-      .find((i) => i.to === location.pathname || (i.to !== '/' && location.pathname.startsWith(`${i.to}/`)))
-      ?.label ?? ''
+    (
+      items.find((i) => i.to === location.pathname) ??
+      items.find((i) => i.to !== '/' && location.pathname.startsWith(`${i.to}/`))
+    )?.label ?? ''
 
   return (
     <div className="shell">
@@ -146,7 +152,7 @@ export default function Layout() {
               <ul>
                 {section.items.map(({ to, label, icon: Icon }) => (
                   <li key={to}>
-                    <NavLink to={to} end={to === '/'} className="nav-item" onClick={() => setOpen(false)}>
+                    <NavLink to={to} end={to === '/' || to === '/tiliote'} className="nav-item" onClick={() => setOpen(false)}>
                       <Icon size={19} strokeWidth={1.75} />
                       <span>{label}</span>
                     </NavLink>

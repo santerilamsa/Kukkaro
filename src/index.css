@@ -1803,3 +1803,34 @@ html {
     padding-bottom: 8px;
   }
 }
+
+/* Tilitapahtuma: nimi ja summa ylhäällä, kategorian valinta alla */
+.bank-tx {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 8px;
+}
+
+.bank-tx .receipt-total {
+  white-space: nowrap;
+}
+
+.bank-category {
+  grid-column: 1 / -1;
+  justify-self: start;
+  max-width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  /* Alle 16 px saisi iPhonen zoomaamaan kentän valinnassa */
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.bank-category.is-missing {
+  border-color: var(--accent);
+}

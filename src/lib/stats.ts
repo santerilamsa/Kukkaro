@@ -5,6 +5,8 @@ export type MonthKey = string
 
 export const monthKeyOf = (iso: string): MonthKey => iso.slice(0, 7)
 
+export const isMonthKey = (v: string | null): v is MonthKey => !!v && /^\d{4}-(0[1-9]|1[0-2])$/.test(v)
+
 export function currentMonthKey(): MonthKey {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`

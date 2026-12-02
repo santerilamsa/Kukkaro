@@ -1,17 +1,17 @@
 import { Link, useSearchParams } from 'react-router'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import CategoryBars from '../components/CategoryBars'
 import MonthChart from '../components/MonthChart'
+import MonthSwitch from '../components/MonthSwitch'
 import { formatDate, formatEur } from '../lib/format'
 import { savedOf } from '../lib/receipts'
 import {
   categoryBreakdown,
   currentMonthKey,
+  isMonthKey,
   lastMonths,
   monthInessive,
   monthLabel,
   monthSeries,
-  monthTitle,
   percentChange,
   receiptsInMonth,
   savingsRate,
@@ -22,8 +22,6 @@ import { useShoppingData } from '../lib/useShoppingData'
 import { useBudget } from '../lib/useBudget'
 import BudgetCard from '../components/BudgetCard'
 
-const isMonthKey = (v: string | null): v is string => !!v && /^\d{4}-(0[1-9]|1[0-2])$/.test(v)
-
 export default function MonthSummary() {
   const { receipts, categories, error } = useShoppingData()
   const budget = useBudget()
@@ -33,28 +31,7 @@ export default function MonthSummary() {
   const month = isMonthKey(kk) ? kk : now
   const setMonth = (key: string) => setParams({ kk: key }, { replace: true })
 
-  const header = (
-    <div className="month-switch">
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Edellinen kuukausi"
-        onClick={() => setMonth(shiftMonth(month, -1))}
-      >
-        <ChevronLeft size={20} />
-      </button>
-      <span className="month-switch-label">{monthTitle(month)}</span>
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Seuraava kuukausi"
-        disabled={month >= now}
-        onClick={() => setMonth(shiftMonth(month, 1))}
-      >
-        <ChevronRight size={20} />
-      </button>
-    </div>
-  )
+  const header = <MonthSwitch month={month} onChange={setMonth} />
 
   if (error || !receipts) {
     return (
