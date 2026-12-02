@@ -11,7 +11,7 @@ https://ostostenseuranta.vercel.app/
 ### Aloitus
 
 1. Avaa https://ostostenseuranta.vercel.app puhelimella tai tietokoneella.
-2. Valitse **Luo tili**, anna sähköposti ja salasana (vähintään 6 merkkiä). Jos saat
+2. Valitse **Luo tili**, anna sähköposti ja salasana (vähintään 8 merkkiä). Jos saat
    vahvistusviestin, avaa sen linkki ja kirjaudu sisään.
 3. Lisää sovellus halutessasi puhelimen aloitusnäyttöön:
    - **iPhone (Safari):** Jaa-painike → **Lisää Koti-valikkoon**

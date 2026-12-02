@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { translateAuthError } from '../lib/authErrors'
 import { authLinkError } from '../lib/authLink'
+import { MIN_PASSWORD_LENGTH } from '../lib/password'
 
 type Mode = 'login' | 'signup' | 'reset'
 
@@ -95,7 +96,8 @@ export default function Login() {
             <input
               type="password"
               autoComplete={isLogin ? 'current-password' : 'new-password'}
-              minLength={6}
+              // Kirjautuessa ei rajoiteta, koska vanhat lyhyemmät salasanat toimivat edelleen
+              minLength={isLogin ? undefined : MIN_PASSWORD_LENGTH}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
