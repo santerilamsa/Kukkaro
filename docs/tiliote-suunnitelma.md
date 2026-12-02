@@ -26,7 +26,7 @@ PDF → tekstirivit → pankin tunnistus → adapteri → täsmäytys → luokit
 | `src/lib/bank/lines.ts` | tekstipalat ja sijainnit → rivit ✅ |
 | `src/lib/bank/spankki.ts` | S-Pankin tiliotteen rivit → yhteinen muoto, tunnistus ja täsmäytys ✅ |
 | `src/lib/bank/detect.ts` | valitsee adapterin, kun toinen pankki lisätään |
-| `src/lib/bank/categorize.ts` | omat säännöt → valmiit säännöt → luokittelematon |
+| `src/lib/bank/categorize.ts` | omat säännöt → valmiit säännöt → luokittelematon ✅ |
 
 Täsmäytys: jos tiliotteessa on alku- ja loppusaldo, alkusaldo + tapahtumat = loppusaldo.
 Muuten käyttäjälle näytetään varoitus, ettei kaikkia rivejä ehkä luettu.
