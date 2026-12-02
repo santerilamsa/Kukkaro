@@ -100,3 +100,30 @@ describe('OCR-virheet', () => {
     expect(parsedSum(r)).toBe(2.29)
   })
 })
+
+describe('ohitettavat sanat', () => {
+  const read = (line: string) =>
+    parseReceiptText(['K-MARKET ESIMERKKI', 'MAITO 1L 1,19', line, 'LEIPA 2,50', 'YHTEENSA 5,69'].join('\n'))
+
+  it.each([
+    'MUOVIKASSA', 'PUHDISTUSAINE', 'PUHELINKOTELO', 'KUITTIRULLA', 'PALAUTUSJUOMA', 'ARKISTOKANSIO',
+    'KORTTIPELI', 'VISAKOIVU LAUTA', 'MAKSALAATIKKO', 'SUMMAMUTIKKA', 'ALVAR AALTO MALJA',
+  ])('pitää tuotteen %s', (product) => {
+    expect(read(`${product} 2,00`).items).toHaveLength(3)
+  })
+
+  it.each([
+    'KASSA 3 2,00', 'PUH. 010 123 4,56', 'PUHELIN: 09 123 4,56', 'KUITTI 1234 2,00', 'MAKSUN TAPAHTUMANRO 2,00',
+    'PULLONPALAUTUS 2,00', 'VIITENUMERO 12 3,45', 'S-BONUS 2,00',
+  ])('ei tee tuotetta rivistä %s', (line) => {
+    expect(read(line).items.map((i) => i.name)).toEqual(['Maito 1l', 'Leipa'])
+  })
+
+  it.each(['YHTEENSÄ 1,19', 'KORTTI 1,19', 'KORTTIMAKSU 1,19', 'VISA 1,19', 'KORTTITAPAHTUMA 1,19', 'ALV 14 % 1,19', 'MAKSUTAPA 1,19'])(
+    'lopettaa luvun riviin %s',
+    (line) => {
+      const r = parseReceiptText(['MAITO 1L 1,19', line, 'MAKSUN JALKEEN 9,99'].join('\n'))
+      expect(r.items.map((i) => i.name)).toEqual(['Maito 1l'])
+    },
+  )
+})

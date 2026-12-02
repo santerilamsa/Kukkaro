@@ -1,21 +1,21 @@
 import type * as PdfJs from 'pdfjs-dist'
-import { piecesToLines, type TextPiece } from './lines'
+import { joinPages, piecesToLines, type TextPiece } from './lines'
 
 /** Kaikkien sivujen tekstirivit järjestyksessä. */
 export async function extractLines(pdfjs: typeof PdfJs, data: Uint8Array): Promise<string[]> {
   const task = pdfjs.getDocument({ data })
   try {
     const pdf = await task.promise
-    const lines: string[] = []
+    const pages: string[][] = []
     for (let n = 1; n <= pdf.numPages; n++) {
       const content = await (await pdf.getPage(n)).getTextContent()
       const pieces: TextPiece[] = []
       for (const item of content.items) {
         if ('str' in item) pieces.push({ text: item.str, x: item.transform[4], y: item.transform[5] })
       }
-      lines.push(...piecesToLines(pieces))
+      pages.push(piecesToLines(pieces))
     }
-    return lines
+    return joinPages(pages)
   } finally {
     await task.destroy()
   }

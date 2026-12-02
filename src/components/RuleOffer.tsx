@@ -47,7 +47,7 @@ export default function RuleOffer(props: Props) {
       </label>
       <p className="muted">
         {fits
-          ? `Koskee tallennettuja tapahtumia (${matchCount} kpl) ja tulevia tuonteja.`
+          ? `Koskee tallennettuja tapahtumia (${matchCount} kpl) ja tulevia tuonteja. Käsin muuhun kategoriaan korjatut säilyvät.`
           : 'Hakusanan pitää löytyä kokonaisina sanoina tämän tapahtuman saajasta tai viestistä.'}
       </p>
       {error && (

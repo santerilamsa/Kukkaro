@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { exportCsv, exportMonthXlsx } from './exportData'
+import { exportCsv, exportJson, exportMonthXlsx } from './exportData'
 import type { Receipt } from './receipts'
 
 const receipts: Receipt[] = [
@@ -22,6 +22,15 @@ vi.mock('./receipts', () => ({
   fetchReceipts: async () => receipts,
   fetchCategories: async () => [{ id: 'a', name: 'Liha' }],
   fetchMonthlyBudget: async () => 100,
+}))
+
+vi.mock('./bank/bankData', () => ({
+  fetchBankBackup: async () => ({
+    spending_categories: [],
+    bank_imports: [{ id: 'i' }],
+    bank_transactions: [{ id: 't' }],
+    category_rules: [{ id: 'r' }],
+  }),
 }))
 
 vi.mock('write-excel-file/browser', () => ({
@@ -85,6 +94,16 @@ describe('vienti', () => {
     expect((date.value as Date).toISOString()).toBe('2026-12-01T00:00:00.000Z')
     expect(category).toBe('Liha')
     expect(price.value).toBe(3.5)
+  })
+
+  it('ottaa varmuuskopioon myös tiliotetiedot', async () => {
+    expect(await exportJson()).toBe(1)
+    expect(JSON.parse(await blob.text())).toMatchObject({
+      monthly_budget: 100,
+      bank_imports: [{ id: 'i' }],
+      bank_transactions: [{ id: 't' }],
+      category_rules: [{ id: 'r' }],
+    })
   })
 
   it('jättää muiden kuukausien ostokset pois', async () => {

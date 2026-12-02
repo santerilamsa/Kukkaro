@@ -1,3 +1,5 @@
+import { fetchBankBackup } from './bank/bankData'
+import { todayIso } from './format'
 import { fetchCategories, fetchMonthlyBudget, fetchReceipts } from './receipts'
 import {
   categoryBreakdown,
@@ -31,8 +33,6 @@ function download(filename: string, content: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
-const stamp = () => new Date().toISOString().slice(0, 10)
-
 /** Yksi rivi per tuote: sopii Exceliin. */
 export async function exportCsv(): Promise<number> {
   const [receipts, categories] = await Promise.all([fetchReceipts(), fetchCategories()])
@@ -57,19 +57,21 @@ export async function exportCsv(): Promise<number> {
     ),
   )
   const csv = '﻿' + [header.join(';'), ...rows].join('\r\n')
-  download(`ostokset-${stamp()}.csv`, csv, 'text/csv;charset=utf-8')
+  download(`ostokset-${todayIso()}.csv`, csv, 'text/csv;charset=utf-8')
   return rows.length
 }
 
-/** Täysi varmuuskopio JSON-muodossa (kuitit, rivit, tuoteryhmät, budjetti). */
+/** Täysi varmuuskopio JSON-muodossa (kuitit, rivit, tuoteryhmät, budjetti ja tiliotetiedot). */
 export async function exportJson(): Promise<number> {
-  const [receipts, categories, budget] = await Promise.all([
+  const [receipts, categories, budget, bank] = await Promise.all([
     fetchReceipts(),
     fetchCategories(),
     fetchMonthlyBudget().catch(() => null),
+    // Virhettä ei niellä: vajaa tiedosto ei saa näyttää täydeltä varmuuskopiolta
+    fetchBankBackup(),
   ])
-  const backup = { exported_at: new Date().toISOString(), monthly_budget: budget, categories, receipts }
-  download(`ostostenseuranta-varmuuskopio-${stamp()}.json`, JSON.stringify(backup, null, 2), 'application/json')
+  const backup = { exported_at: new Date().toISOString(), monthly_budget: budget, categories, receipts, ...bank }
+  download(`ostostenseuranta-varmuuskopio-${todayIso()}.json`, JSON.stringify(backup, null, 2), 'application/json')
   return receipts.length
 }
 

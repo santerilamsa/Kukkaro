@@ -10,16 +10,19 @@ export function keywordFits(keyword: string, tx: Pick<SavedTransaction, 'counter
 }
 
 /**
- * Tapahtumat, joihin uusi sääntö pätee. Jos niihin osuu myös tarkempi (pidempi) vanha sääntö,
+ * Tapahtumat, joihin uusi sääntö pätee. Käsin muuhun kategoriaan korjatut jätetään rauhaan. Jos niihin osuu myös tarkempi (pidempi) vanha sääntö,
  * se voittaa, samoin kuin uutta tiliotetta tuotaessa.
  */
 export function transactionsForRule(
   transactions: readonly SavedTransaction[],
   rules: readonly Pick<SavedRule, 'keyword'>[],
   keyword: string,
+  categoryId: string,
 ): SavedTransaction[] {
   const added = { keyword }
   // Saman hakusanan vanha sääntö korvautuu uudella
   const others = rules.filter((r) => normalize(r.keyword) !== normalize(keyword))
-  return transactions.filter((t) => matchingRule(t, [added, ...others]) === added)
+  return transactions.filter(
+    (t) => !(t.manual && t.categoryId !== categoryId) && matchingRule(t, [added, ...others]) === added,
+  )
 }

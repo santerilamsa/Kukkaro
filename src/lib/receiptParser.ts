@@ -70,13 +70,52 @@ const QTY_MARK = /\d\s*(x|×|kpl|kg)\b/i
 
 const num = (s: string) => Number(s.replace(',', '.'))
 
-const STOP = /^(yhteens[aä]|yht\b|summa|total|maksettu|maksu|korttimaksu|kortti|pankkikortti|visa|mastercard|k[aä]teinen|vaihtoraha|veroton|alv|verokanta|vero\b)/i
-// Huom. \b ei toimi ä-kirjaimen jälkeen, siksi lookahead
+/*
+ * Ohitettavat ja lopettavat sanat osuvat vain kokonaisina sanoina (tai lueteltuina yhdyssanoina),
+ * jotta tuotteet kuten "Muovikassa", "Puhdistusaine" tai "Korttipeli" eivät katoa.
+ * Huom. \b ei toimi ä-kirjaimen vieressä, siksi lookaround.
+ */
+const NOT_BEFORE = '(?<![a-zåäö])'
+const NOT_AFTER = '(?![a-zåäö])'
+
+const STOP = new RegExp(
+  '^(?:yhteens[aä]n?|yht|summa|total|maksettu|maksettava|maksu(?:tapa|pääte|kortti|tapahtuma)?|korttimaksu|' +
+    'kortti(?:tapahtuma|osto|numero|nro|automaatti|veloitus|tosite)?|pankkikortti|visa|mastercard|' +
+    'k[aä]teinen|k[aä]teismaksu|vaihtoraha|veroton|alv|verokanta|vero)' +
+    NOT_AFTER,
+  'i',
+)
 const TOTAL = /^(yhteens[aä]|yht\.?|summa|total|maksettava)(?=[^a-zåäö]|$)/i
 const DISCOUNT =
   /(alennus|ale\b|ale-|s[aä][aä]st[oö]|etu\b|plussa-?etu|bonus-?etu|tarjous|kampanja|hinta-?ale|asiakasetu|lidl plus|kuponki|-\s?\d{1,2}\s?%)/i
-const SKIP =
-  /(pullopantti(?:\s*palautus)?|palautus|y-tunnus|puh\.?|www\.|kuitti|kassa|myyj[aä]|tervetuloa|kiitos|avoinna|osoite|tunniste|arkisto|viite|tapahtuma|maksutapa|sopimus|vastaanotettu|bonus|plussa-?kortti|s-etukortti|asiakasomistaja|^\*+|^-+|^=+)/i
+
+/** Sanat, jotka ohittavat rivin vain kokonaisina */
+const SKIP_WORDS = [
+  '(?:itsepalvelu)?kassa(?:n?ro|numero)?',
+  '(?:kassa|asiakas|kortti)?kuitti(?:n?ro|numero)?',
+  'myyj[aä]',
+  'tervetuloa',
+  'kiitos',
+  'avoinna',
+  'osoite',
+  '[a-zåäö]*tunniste',
+  'arkisto(?:intitunnus|intunnus|tunnus)?',
+  '(?:maksu)?viite(?:numero|nro)?',
+  '[a-zåäö]*tapahtuma(?:n?ro|numero|tunnus)?',
+  'maksutapa',
+  'sopimus(?:numero|nro)?',
+  'vastaanotettu',
+  'bonus(?:ta|ostot|kertymä|kortti)?',
+]
+const SKIP = new RegExp(
+  `${NOT_BEFORE}(?:${SKIP_WORDS.join('|')})${NOT_AFTER}` +
+    // "Puh. 010 123", "Puhelin: 09…" mutta ei "Puhelinkotelo"
+    `|${NOT_BEFORE}puh(?:elin)?(?=\\s*[.:]|\\s*\\+?\\d{2})` +
+    // Pantin palautus yhdyssanoineen mutta ei "Palautusjuoma"
+    `|palautus${NOT_AFTER}` +
+    '|y-tunnus|www\\.|plussa-?kortti|s-etukortti|asiakasomistaja|^\\*+|^-+|^=+',
+  'i',
+)
 /** "2 KPL 1,19 €/KPL", "2 x 1,19", "0,856 KG 2,10 €/KG", "3 kpl á 1,00" */
 const QTY =
   /^(\d+(?:[.,]\d{1,3})?)\s*(kpl|kg|x|×|\*)\s*(?:[xá@à*×]\s*)?(?:(\d+[.,]\d{2})\s*(?:€|eur)?\s*(?:\/\s*(?:kpl|kg))?)?/i

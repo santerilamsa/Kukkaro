@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { PAGE_BREAK } from './lines'
 import { looksLikeSPankki, parseSPankki, reconciles } from './spankki'
 
 // Kaikki nimet, summat ja tunnukset ovat keksittyjä; vain rivien rakenne vastaa tiliotetta.
@@ -107,5 +108,27 @@ describe('looksLikeSPankki', () => {
   it('tunnistaa tiliotteen rakenteen', () => {
     expect(looksLikeSPankki(sample)).toBe(true)
     expect(looksLikeSPankki(['Kuitti', 'Maito 1,09'])).toBe(false)
+  })
+})
+
+describe('sivunvaihto ja tilinumerot', () => {
+  const first = ['KIRJAUSPÄIVÄ 02.11.26', '261102390000000001 0211 ESIMERKKI OY 1 10,00-', '0211 TILISIIRTO', 'Lasku 12']
+
+  it('ei lisää seuraavan sivun otsakkeita viestiin', () => {
+    const { transactions } = parseSPankki([
+      ...first, PAGE_BREAK, 'ESIMERKKIPANKKI', 'TILIOTE 11', 'ARKISTOINTITUNNUS', 'SAAJAN TILINUMERO',
+      'KIRJAUSPÄIVÄ 03.11.26', '261103390000000002 0311 TOINEN 2 5,00-',
+    ])
+    expect(transactions.map((t) => t.message)).toEqual(['Lasku 12', null])
+  })
+
+  it('lukee tapahtumalajin, vaikka se siirtyi seuraavalle sivulle', () => {
+    const { transactions } = parseSPankki([...first.slice(0, 2), PAGE_BREAK, 'OTSAKE', '0211 PALKKA'])
+    expect(transactions[0]).toMatchObject({ type: 'PALKKA', message: null })
+  })
+
+  it('poistaa tilinumeron viestistä', () => {
+    const { transactions } = parseSPankki([...first, 'TILI FI00 0000 0000 0000 00', 'FI0000000000000000'])
+    expect(transactions[0].message).toBe('Lasku 12 TILI')
   })
 })

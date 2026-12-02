@@ -75,6 +75,13 @@ describe('findRecurring', () => {
     expect(monthlyTotal(found)).toBe(5)
   })
 
+  it.each(['2026-11-20', '2026-11-08', '2026-09-18'])('säilyy, vaikka samalle saajalle tulee ylimääräinen veloitus %s', (extra) => {
+    const list = ['07-05', '08-05', '09-05', '10-05', '11-05'].map((d) => tx(`2026-${d}`, -9.99, 'PALVELU'))
+    const found = findRecurring([...list, tx(extra, -9.99, 'PALVELU')], categories)
+    expect(found).toHaveLength(1)
+    expect(found[0]).toMatchObject({ count: 5, firstDate: '2026-07-05', lastDate: '2026-11-05', active: true })
+  })
+
   it('katkeaa väliin jääneeseen kuukauteen', () => {
     const list = ['06-05', '08-05', '09-05', '10-05'].map((d) => tx(`2026-${d}`, -8, 'KERHO'))
     expect(findRecurring(list, categories)[0]).toMatchObject({ count: 3, firstDate: '2026-08-05' })

@@ -43,8 +43,8 @@ export default function ExportSettings() {
         Excelissä on yhteenveto, tuoteryhmät, kaupat ja kaikki tuotteet valitulta kuukaudelta.
       </p>
       <p className="muted hint">
-        Tallenna kopio tiedoistasi esimerkiksi kerran kuukaudessa. CSV aukeaa Excelissä, JSON on täysi
-        varmuuskopio.
+        Tallenna kopio tiedoistasi esimerkiksi kerran kuukaudessa. CSV aukeaa Excelissä (vain ostokset), JSON on täysi
+        varmuuskopio, jossa ovat myös tiliotteiden tapahtumat ja säännöt.
       </p>
       <div className="quick-actions">
         <button type="button" className="btn" disabled={busy} onClick={() => run(exportCsv, 'riviä')}>

@@ -155,7 +155,10 @@ export default function BankMonth() {
     setSaveError(null)
     try {
       await setTransactionCategory(id, categoryId)
-      setData((d) => d && { ...d, transactions: d.transactions.map((t) => (t.id === id ? { ...t, categoryId } : t)) })
+      const manual = categoryId !== null
+      setData(
+        (d) => d && { ...d, transactions: d.transactions.map((t) => (t.id === id ? { ...t, categoryId, manual } : t)) },
+      )
       const tx = data?.transactions.find((t) => t.id === id)
       setOffer(categoryId && tx ? { txId: id, categoryId, keyword: defaultKeyword(tx), saving: false } : null)
     } catch (err) {
@@ -171,13 +174,15 @@ export default function BankMonth() {
     try {
       const rule = await saveRule(normalize(current.keyword), current.categoryId)
       setData((d) => d && { ...d, rules: [...d.rules.filter((r) => r.id !== rule.id), rule] })
-      const ids = transactionsForRule(data.transactions, data.rules, rule.keyword).map((t) => t.id)
+      const ids = transactionsForRule(data.transactions, data.rules, rule.keyword, rule.categoryId).map((t) => t.id)
       await applyRule(ids, rule.categoryId)
       setData(
         (d) =>
           d && {
             ...d,
-            transactions: d.transactions.map((t) => (ids.includes(t.id) ? { ...t, categoryId: rule.categoryId } : t)),
+            transactions: d.transactions.map((t) =>
+              ids.includes(t.id) ? { ...t, categoryId: rule.categoryId, manual: false } : t,
+            ),
           },
       )
       setOffer({ ...current, saving: false, done: `Sääntö tallennettu. Kategoria asetettu: ${countText(ids.length)}.` })
@@ -312,7 +317,7 @@ export default function BankMonth() {
                     keyword={offer.keyword}
                     category={categoryName(offer.categoryId)}
                     transaction={t}
-                    matchCount={transactionsForRule(data.transactions, data.rules, offer.keyword).length}
+                    matchCount={transactionsForRule(data.transactions, data.rules, offer.keyword, offer.categoryId).length}
                     saving={offer.saving}
                     error={offer.error}
                     done={offer.done}

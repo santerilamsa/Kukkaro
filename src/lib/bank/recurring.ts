@@ -55,15 +55,60 @@ function seriesByAmount(charges: SavedTransaction[]) {
   return series
 }
 
-/** Sarjan lopusta se osa, jossa veloitusten väli on koko ajan noin kuukausi */
-function monthlyTail(charges: SavedTransaction[]) {
-  let start = charges.length - 1
-  while (start > 0) {
-    const gap = days(charges[start - 1].paidOn, charges[start].paidOn)
-    if (gap < MIN_GAP || gap > MAX_GAP) break
-    start--
+/** Tyypillinen kuukausiväli päivinä */
+const MONTH = 30.4
+
+/**
+ * Kuukauden välein toistuva ketju, joka päättyy veloitukseen `end`. Väliin osuvat ylimääräiset
+ * veloitukset ohitetaan; jos ehdokkaita on useita, valitaan lähimpänä kuukautta oleva.
+ */
+function chainEndingAt(charges: SavedTransaction[], end: number) {
+  const chain = [end]
+  for (let i = end; ; i = chain[0]) {
+    let best = -1
+    let bestOff = Infinity
+    for (let j = i - 1; j >= 0; j--) {
+      const gap = days(charges[j].paidOn, charges[i].paidOn)
+      if (gap > MAX_GAP) break
+      if (gap >= MIN_GAP && Math.abs(gap - MONTH) < bestOff) [best, bestOff] = [j, Math.abs(gap - MONTH)]
+    }
+    if (best < 0) break
+    chain.unshift(best)
   }
-  return charges.slice(start)
+  return chain
+}
+
+/** Kuinka paljon ketjun välit ja summat poikkeavat tasaisesta kuukausimaksusta, keskimäärin */
+function irregularity(chain: SavedTransaction[]) {
+  const steps = chain.slice(1).map((t, i) => {
+    const previous = chain[i]
+    return Math.abs(days(previous.paidOn, t.paidOn) - MONTH) + (Math.abs(t.amount - previous.amount) / -t.amount) * 100
+  })
+  return steps.reduce((s, v) => s + v, 0) / Math.max(steps.length, 1)
+}
+
+/**
+ * Sarjan paras kuukausiketju tai null. Ylimääräisiä veloituksia saa ketjun alusta lähtien olla
+ * enintään puolet ketjun pituudesta, jottei tiheistä ostoksista poimita näennäistä tilausta.
+ * Voimassa oleva ketju voittaa, sitten pisin ja tasaisin.
+ */
+function bestChain(charges: SavedTransaction[], minimum: (last: SavedTransaction) => number, latest: string) {
+  const candidates = charges.flatMap((_, end) => {
+    const indexes = chainEndingAt(charges, end)
+    const chain = indexes.map((i) => charges[i])
+    const extra = charges.length - indexes[0] - chain.length
+    if (chain.length < minimum(chain[chain.length - 1]) || extra * 2 > chain.length) return []
+    const last = chain[chain.length - 1].paidOn
+    return [{ chain, last, active: days(last, latest) <= ENDED_AFTER, off: irregularity(chain) }]
+  })
+  candidates.sort(
+    (a, b) =>
+      Number(b.active) - Number(a.active) ||
+      b.chain.length - a.chain.length ||
+      a.off - b.off ||
+      b.last.localeCompare(a.last),
+  )
+  return candidates[0] ?? null
 }
 
 /**
@@ -87,25 +132,30 @@ export function findRecurring(
     else payees.set(key, [t])
   }
 
+  const minimum = (last: SavedTransaction) =>
+    last.categoryId !== null && byId.get(last.categoryId)?.name === 'Tilaukset'
+      ? MIN_CHARGES_SUBSCRIPTION
+      : MIN_CHARGES
+
   const found: Recurring[] = []
   for (const list of payees.values()) {
     list.sort((a, b) => a.paidOn.localeCompare(b.paidOn))
     for (const series of seriesByAmount(list)) {
-      const tail = monthlyTail(series)
-      const last = tail[tail.length - 1]
-      const subscription = last.categoryId !== null && byId.get(last.categoryId)?.name === 'Tilaukset'
-      if (tail.length < (subscription ? MIN_CHARGES_SUBSCRIPTION : MIN_CHARGES)) continue
+      const best = bestChain(series, minimum, latest)
+      if (!best) continue
+      const { chain } = best
+      const last = chain[chain.length - 1]
       const amount = -last.amount
-      const previous = -tail[tail.length - 2].amount
+      const previous = -chain[chain.length - 2].amount
       found.push({
         counterparty: last.counterparty,
         categoryId: last.categoryId,
         amount,
-        count: tail.length,
-        firstDate: tail[0].paidOn,
+        count: chain.length,
+        firstDate: chain[0].paidOn,
         lastDate: last.paidOn,
         previousAmount: previous === amount ? null : previous,
-        active: days(last.paidOn, latest) <= ENDED_AFTER,
+        active: best.active,
       })
     }
   }

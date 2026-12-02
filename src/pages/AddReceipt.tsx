@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { Camera, ImageUp, RotateCcw } from 'lucide-react'
 import CropStep from '../components/CropStep'
@@ -56,6 +56,14 @@ export default function AddReceipt() {
   const suggestions = useRef<Suggestions | null>(null)
   const cameraInput = useRef<HTMLInputElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const formDirty = useRef(false)
+  const setFormDirty = useCallback((dirty: boolean) => {
+    formDirty.current = dirty
+  }, [])
+
+  /** Saako lomakkeen muutokset korvata? Kysytään vain, jos niitä on */
+  const mayDiscard = () =>
+    !formDirty.current || window.confirm('Lomakkeelle tekemäsi muutokset häviävät. Jatketaanko?')
 
   useEffect(() => {
     fetchSuggestions()
@@ -70,7 +78,7 @@ export default function AddReceipt() {
   function onFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
-    if (!file) return
+    if (!file || !mayDiscard()) return
     setPreview(null)
     setScan({ state: 'cropping', file })
   }
@@ -97,6 +105,8 @@ export default function AddReceipt() {
   }
 
   function reset() {
+    // Virheen jälkeen käsin täytetty lomake säilyy, joten kysyä tarvitsee vain luetun kuitin kohdalla
+    if (scan.state === 'done' && !mayDiscard()) return
     setScan({ state: 'idle' })
     setPreview(null)
   }
@@ -196,6 +206,7 @@ export default function AddReceipt() {
         key={done ? done.key : 'manual'}
         initial={done?.draft}
         submitLabel="Tallenna kuitti"
+        onDirtyChange={setFormDirty}
         onSubmit={async (input) => {
           await saveReceipt({ ...input, source: done ? 'image' : 'manual' })
           navigate('/kuitit', { state: { message: 'Kuitti tallennettu.' } })

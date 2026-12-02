@@ -68,6 +68,8 @@ export type SavedTransaction = {
   message: string | null
   categoryId: string | null
   importId: string
+  /** Kategoria on korjattu käsin, joten uusi sääntö ei saa vaihtaa sitä toiseksi */
+  manual?: boolean
 }
 
 type TransactionRow = {
@@ -77,6 +79,7 @@ type TransactionRow = {
   counterparty: string
   message: string | null
   category_id: string | null
+  category_source?: string | null
   import_id: string
 }
 
@@ -85,7 +88,7 @@ export async function fetchTransactions(): Promise<SavedTransaction[]> {
   const rows = await fetchPages<TransactionRow>((from, to) =>
     db()
       .from('bank_transactions')
-      .select('id, paid_on, amount, counterparty, message, category_id, import_id', { count: 'exact' })
+      .select('id, paid_on, amount, counterparty, message, category_id, category_source, import_id', { count: 'exact' })
       .order('paid_on', { ascending: false })
       // Arkistointitunnus on käyttäjällä yksikäsitteinen, joten sivut eivät mene päällekkäin
       .order('archive_id', { ascending: false })
@@ -99,6 +102,7 @@ export async function fetchTransactions(): Promise<SavedTransaction[]> {
     message: r.message,
     categoryId: r.category_id,
     importId: r.import_id,
+    ...(r.category_source === 'manual' && { manual: true }),
   }))
 }
 
@@ -162,4 +166,19 @@ export async function importTransactions(
   return check(
     await db().rpc('import_bank_transactions', { p_bank: transactions[0].bank, p_rows: rows }),
   ) as ImportResult
+}
+
+/** Kaikki tiliotteisiin liittyvät omat tiedot sellaisinaan varmuuskopiota varten */
+export async function fetchBankBackup() {
+  const all = (table: string) =>
+    fetchPages<Record<string, unknown>>((from, to) =>
+      db().from(table).select('*', { count: 'exact' }).order('id').range(from, to),
+    )
+  const [spending_categories, bank_imports, bank_transactions, category_rules] = await Promise.all([
+    all('spending_categories'),
+    all('bank_imports'),
+    all('bank_transactions'),
+    all('category_rules'),
+  ])
+  return { spending_categories, bank_imports, bank_transactions, category_rules }
 }
