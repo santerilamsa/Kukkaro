@@ -18,6 +18,7 @@ import {
   type ReceiptInput,
   type Suggestions,
 } from '../lib/receipts'
+import { dateError, itemError, totalError } from '../lib/validate'
 import { QuantityStepper, StoreField, type Unit } from './FormFields'
 
 type ItemDraft = {
@@ -140,7 +141,16 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
       if (p.quantity === null) return setError(`Tarkista määrä: ${label} (esim. 2 tai 0,5)`)
       if (p.unit === null) return setError(`Tarkista hinta: ${label}`)
       if (p.discount === null) return setError(`Tarkista alennus: ${label} (esim. 1,50 tai 30 %)`)
+      const invalid = itemError(label, {
+        quantity: p.quantity,
+        unitPrice: p.unit,
+        lineTotal: p.lineTotal!,
+        discount: p.discount.amount,
+      })
+      if (invalid) return setError(invalid)
     }
+    const invalid = dateError(date, todayIso()) ?? totalError(total)
+    if (invalid) return setError(invalid)
 
     setBusy(true)
     try {
@@ -168,7 +178,7 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
         <StoreField value={store} onChange={setStore} stores={suggestions?.stores ?? []} />
         <label className="field">
           <span>Päivämäärä</span>
-          <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+          <input type="date" required max={todayIso()} value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
       </div>
 
@@ -230,7 +240,7 @@ export default function ReceiptForm({ initial, submitLabel, onSubmit }: Props) {
                   value={draft.price}
                   onChange={(e) => update(draft.key, { price: e.target.value, exactTotal: undefined })}
                   placeholder="0,00"
-                  aria-invalid={draft.price.trim() !== '' && unit === null}
+                  aria-invalid={draft.price.trim() !== '' && (unit === null || unit < 0)}
                 />
                 {quantity !== null && (quantity !== 1 || draft.unit === 'kg') && lineTotal !== null && (
                   <small className="muted">

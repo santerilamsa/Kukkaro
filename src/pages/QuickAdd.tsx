@@ -17,6 +17,7 @@ import {
   type Category,
   type Suggestions,
 } from '../lib/receipts'
+import { dateError, itemError } from '../lib/validate'
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
@@ -67,6 +68,10 @@ export default function QuickAdd() {
     if (qty === null) return setError('Tarkista määrä (esim. 2 tai 0,5).')
     if (unit === null || lineTotal === null) return setError('Tarkista hinta (esim. 4,99).')
     if (parsedDiscount === null) return setError('Tarkista alennus (esim. 1,50 tai 30 %).')
+    const invalid =
+      itemError(name.trim(), { quantity: qty, unitPrice: unit, lineTotal, discount: parsedDiscount.amount }) ??
+      dateError(date, todayIso())
+    if (invalid) return setError(invalid)
 
     setBusy(true)
     try {
@@ -127,7 +132,7 @@ export default function QuickAdd() {
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             placeholder="0,00"
-            aria-invalid={price.trim() !== '' && unit === null}
+            aria-invalid={price.trim() !== '' && (unit === null || unit < 0)}
           />
           {qty !== null && (qty !== 1 || unitKind === 'kg') && lineTotal !== null && (
             <small className="muted">
@@ -164,7 +169,7 @@ export default function QuickAdd() {
 
         <label className="field quick-wide">
           <span>Päivämäärä</span>
-          <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+          <input type="date" required max={todayIso()} value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
 
         <div className="quick-wide">
