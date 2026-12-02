@@ -77,7 +77,7 @@ Valikkoon uusi osio **Tiliote**:
 1. Jäsennys: PDF-tekstin poiminta, S-Pankin adapteri ja testit (keksityt tekstirivit).
 2. Valmiit säännöt ja luokittelu testeineen.
 3. Migraatio: taulut, RLS, tuonti-RPC ja `bankData.ts` (koodi tehty, migraatio ajettava Supabasessa).
-4. Tuontisivu ja esikatselu.
+4. Tuontisivu ja esikatselu ✅ (`pages/BankImport.tsx`, `lib/bank/preview.ts`).
 5. Tilimenot-näkymä ja käsin korjaus.
 6. README ja E2E-testi, sitten pull request mainiin.
 

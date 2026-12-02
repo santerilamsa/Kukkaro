@@ -1778,3 +1778,28 @@ html {
   padding: 0.15rem 0.7rem;
   font-size: 0.8rem;
 }
+
+/* Tiliotteen esikatselu: rivit eivät ole linkkejä */
+.bank-row:hover {
+  background: none;
+}
+
+.bank-row .receipt-total {
+  white-space: nowrap;
+}
+
+/* Puhelimessa tiiviimpi valikko, jotta kaikki kohdat mahtuvat näytölle */
+@media (max-width: 959px) {
+  .nav-section + .nav-section {
+    margin-top: 8px;
+  }
+
+  .nav-section-title {
+    padding-bottom: 4px;
+  }
+
+  .nav-item {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+}
