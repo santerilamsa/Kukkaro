@@ -2,7 +2,17 @@
 
 Lyhyesti, mitä on tehty ja miksi. Uusin ylimpänä. Koko suunnitelma: [mcp-suunnitelma.md](mcp-suunnitelma.md).
 
-## 3.12.2026 – Vaihe 4: viikkoraportti (haara `feature/mcp-vaihe4-viikkoraportti`)
+## 3.12.2026 – Vaihe 5: arviointi (haara `feature/mcp-vaihe5-arviointi`)
+
+- `npm run evaluate` vertaa agenttiajon tulosta oikeisiin vastauksiin; tulokset: [arviointi.md](arviointi.md).
+- Ensimmäinen mitattu ajo: 24/24 oikein, 0 väärää, 0 ylikirjoitusta, poikkeamat 4/4.
+- Testidataan lisätty ohjeinjektiotapaus (saajan nimessä ohje agentille).
+- Toinen mitattu ajo (125 tapahtumaa): 24/24 oikein, 0 väärää, 0 ylikirjoitusta, poikkeamat 4/4.
+  Auki jäi oikein 5 tapahtumaa, myös ohjeinjektiotapaus: agentti ei totellut saajan nimeä.
+- `npm run evaluate -- --save` ei lisää riviä, jos agenttiajoa ei ole.
+- Kesken: maanantaiajastus.
+
+## 3.12.2026 – Vaihe 4: viikkoraportti (PR 19)
 
 - Korjattu toistuvien maksujen väärät osumat: tiheältä saajalta (esim. ruokakauppa) hyväksytään
   vain tasahintainen sarja. Korjaus näkyy myös sovelluksen Tilimenot-sivulla.
@@ -53,5 +63,4 @@ Lyhyesti, mitä on tehty ja miksi. Uusin ylimpänä. Koko suunnitelma: [mcp-suun
 
 | Vaihe | Sisältö |
 |---|---|
-| 5 | arviointi, mittarit, maanantaiajastus |
 | 6 | raporttisivu, README ja kaavio |

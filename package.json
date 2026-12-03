@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:devkanta": "vite --mode devkanta",
+    "evaluate": "node --env-file=.env.devkanta.local scripts/dev-data/evaluate.ts",
     "seed:dev": "node --env-file=.env.devkanta.local scripts/dev-data/seed.ts",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
