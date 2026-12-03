@@ -17,6 +17,8 @@ const MIN_CHARGES = 3
 const MIN_CHARGES_SUBSCRIPTION = 2
 /** Näin monta päivää edellisestä veloituksesta ilman uutta = todennäköisesti päättynyt */
 const ENDED_AFTER = 45
+/** Näin monta veloitusta kuukaudessa tekee saajasta tiheän, kuten ruokakaupan */
+const DENSE_PER_MONTH = 1.5
 
 export type Recurring = {
   counterparty: string
@@ -29,6 +31,8 @@ export type Recurring = {
   lastDate: string
   /** Edellisen veloituksen summa, jos hinta on muuttunut */
   previousAmount: number | null
+  /** Sarjan veloitukset euroina, vanhin ensin */
+  amounts: number[]
   active: boolean
 }
 
@@ -87,17 +91,34 @@ function irregularity(chain: SavedTransaction[]) {
   return steps.reduce((s, v) => s + v, 0) / Math.max(steps.length, 1)
 }
 
+/** Onko saajalle veloituksia selvästi useammin kuin kerran kuussa? */
+function isDense(charges: SavedTransaction[]) {
+  const months = days(charges[0].paidOn, charges[charges.length - 1].paidOn) / MONTH + 1
+  return charges.length / months > DENSE_PER_MONTH
+}
+
+/** Pysyykö hinta samana lukuun ottamatta enintään yhtä muutosta? */
+const steadyPrice = (chain: SavedTransaction[]) =>
+  chain.filter((t, i) => i > 0 && t.amount !== chain[i - 1].amount).length <= 1
+
 /**
  * Sarjan paras kuukausiketju tai null. Ylimääräisiä veloituksia saa ketjun alusta lähtien olla
  * enintään puolet ketjun pituudesta, jottei tiheistä ostoksista poimita näennäistä tilausta.
  * Voimassa oleva ketju voittaa, sitten pisin ja tasaisin.
  */
-function bestChain(charges: SavedTransaction[], minimum: (last: SavedTransaction) => number, latest: string) {
+function bestChain(
+  charges: SavedTransaction[],
+  minimum: (last: SavedTransaction) => number,
+  latest: string,
+  dense: boolean,
+) {
   const candidates = charges.flatMap((_, end) => {
     const indexes = chainEndingAt(charges, end)
     const chain = indexes.map((i) => charges[i])
     const extra = charges.length - indexes[0] - chain.length
     if (chain.length < minimum(chain[chain.length - 1]) || extra * 2 > chain.length) return []
+    // Tiheältä saajalta löytyy sattumalta kuukauden välein samankokoisia ostoksia, mutta ei samaa hintaa
+    if (dense && !steadyPrice(chain)) return []
     const last = chain[chain.length - 1].paidOn
     return [{ chain, last, active: days(last, latest) <= ENDED_AFTER, off: irregularity(chain) }]
   })
@@ -140,8 +161,9 @@ export function findRecurring(
   const found: Recurring[] = []
   for (const list of payees.values()) {
     list.sort((a, b) => a.paidOn.localeCompare(b.paidOn))
+    const dense = isDense(list)
     for (const series of seriesByAmount(list)) {
-      const best = bestChain(series, minimum, latest)
+      const best = bestChain(series, minimum, latest, dense)
       if (!best) continue
       const { chain } = best
       const last = chain[chain.length - 1]
@@ -155,6 +177,7 @@ export function findRecurring(
         firstDate: chain[0].paidOn,
         lastDate: last.paidOn,
         previousAmount: previous === amount ? null : previous,
+        amounts: chain.map((t) => -t.amount),
         active: best.active,
       })
     }

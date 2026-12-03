@@ -2,7 +2,7 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import { describe, expect, it } from 'vitest'
 import type { LoadBankData } from './data'
 import { createServer } from './server'
-import { memoryStore, testData } from './testData'
+import { memoryReports, memoryStore, testData } from './testData'
 
 const RUN = '11111111-1111-4111-8111-111111111111'
 
@@ -10,7 +10,8 @@ async function connect(load?: LoadBankData) {
   const data = testData()
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 'testi', version: '1.0.0' })
-  await createServer(load ?? (async () => data), memoryStore(data), RUN).connect(serverTransport)
+  const deps = { load: load ?? (async () => data), store: memoryStore(data), reports: memoryReports(), runId: RUN }
+  await createServer(deps).connect(serverTransport)
   await client.connect(clientTransport)
   return client
 }
@@ -52,6 +53,18 @@ describe('MCP-palvelin', () => {
     expect(await call('hae_agentin_ajot')).toMatchObject([{ ajo_id: RUN, muutoksia: 1 }])
     expect(await call('peru_ajon_muutokset', { ajo_id: RUN })).toEqual({ ajo_id: RUN, peruttu: 1 })
     expect((await call('hae_tapahtumat', { luokittelematon: true })).loytyi).toBe(1)
+  })
+
+  it('tekee raporttiketjun: uudet, tallennus ja haku', async () => {
+    const client = await connect()
+    const call = async (name: string, args: Record<string, unknown> = {}) =>
+      JSON.parse(text(await client.callTool({ name, arguments: args })))
+
+    const fresh = await call('uudet_tapahtumat')
+    await call('tallenna_raportti', { viimeisin_tuonti: fresh.viimeisin_tuonti, teksti: '# Viikko' })
+    expect(await call('hae_viimeisin_raportti')).toMatchObject({ teksti: '# Viikko', uusia: 3 })
+    expect(await call('etsi_poikkeamat')).toEqual({ uusiaTapahtumia: 0, poikkeamat: [] })
+    expect((await call('hae_toistuvat_maksut')).maksut).toEqual([])
   })
 
   it('hylkää väärän muotoisen päivän', async () => {

@@ -2,9 +2,13 @@ import { McpServer } from '@modelcontextprotocol/server'
 import * as z from 'zod/v4'
 import type { AgentStore } from './agentStore'
 import type { LoadBankData } from './data'
+import type { ReportStore } from './reportStore'
 import { haeTapahtumat, OLETUSRAJA } from './tools/haeTapahtumat'
 import { kuukausiyhteenveto } from './tools/kuukausiyhteenveto'
+import { etsiPoikkeamat } from './tools/etsiPoikkeamat'
 import { paivitaKategoria } from './tools/paivitaKategoria'
+import { tallennaRaportti, uudetTapahtumat } from './tools/raportointi'
+import { toistuvatMaksut } from './tools/toistuvatMaksut'
 
 const paiva = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Päivä muodossa VVVV-KK-PP')
 
@@ -19,7 +23,9 @@ async function respond(run: () => Promise<unknown>) {
 }
 
 /** Tiedonhaku annetaan parametrina, jotta palvelinta voi testata ilman tietokantaa */
-export function createServer(load: LoadBankData, store: AgentStore, runId: string) {
+export type ServerDeps = { load: LoadBankData; store: AgentStore; reports: ReportStore; runId: string }
+
+export function createServer({ load, store, reports, runId }: ServerDeps) {
   const server = new McpServer({ name: 'ostostenseuranta', version: '0.1.0' })
 
   server.registerTool(
@@ -93,6 +99,55 @@ export function createServer(load: LoadBankData, store: AgentStore, runId: strin
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
     ({ ajo_id }) => respond(async () => ({ ajo_id, peruttu: await store.revert(ajo_id) })),
+  )
+
+  server.registerTool(
+    'hae_toistuvat_maksut',
+    {
+      description: 'Toistuvat kuukausimaksut (tilaukset, laskut, vuokra) ja niiden summa kuukaudessa.',
+      annotations: { readOnlyHint: true },
+    },
+    () => respond(async () => toistuvatMaksut(await load())),
+  )
+
+  server.registerTool(
+    'uudet_tapahtumat',
+    {
+      description:
+        'Edellisen viikkoraportin jälkeen tuodut tapahtumat. Jos "uutta" on false, raporttia ei tehdä. ' +
+        'Anna "viimeisin_tuonti" työkalulle tallenna_raportti.',
+      annotations: { readOnlyHint: true },
+    },
+    () => respond(async () => uudetTapahtumat(await load(), reports)),
+  )
+
+  server.registerTool(
+    'etsi_poikkeamat',
+    {
+      description:
+        'Poikkeamat uusissa tapahtumissa: uusi toistuva maksu, hinnanmuutos, mahdollinen tuplaveloitus ja iso kulu.',
+      annotations: { readOnlyHint: true },
+    },
+    () => respond(async () => etsiPoikkeamat(await load(), (await reports.latest())?.raportoituAsti ?? null)),
+  )
+
+  server.registerTool(
+    'tallenna_raportti',
+    {
+      description: 'Tallentaa valmiin viikkoraportin. Sama tiliote voidaan raportoida vain kerran.',
+      inputSchema: z.object({
+        viimeisin_tuonti: z.string().describe('Kenttä "viimeisin_tuonti" työkalusta uudet_tapahtumat'),
+        teksti: z.string().min(1).max(20000).describe('Raportti suomeksi markdown-muodossa'),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    (args) => respond(async () => tallennaRaportti(await load(), reports, args)),
+  )
+
+  server.registerTool(
+    'hae_viimeisin_raportti',
+    { description: 'Viimeksi tallennettu viikkoraportti, tai null.', annotations: { readOnlyHint: true } },
+    () => respond(() => reports.latest()),
   )
 
   return server

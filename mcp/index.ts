@@ -17,11 +17,11 @@ function connect(): ReturnType<typeof connectBank> {
     // Palvelin käynnistyy silti, jotta syy näkyy työkalun vastauksessa
     console.error(error)
     const fail = () => Promise.reject(error)
-    return { load: fail, store: { categorize: fail, revert: fail, runs: fail } }
+    return { load: fail, store: { categorize: fail, revert: fail, runs: fail }, reports: { latest: fail, save: fail } }
   }
 }
 
-const { load, store } = connect()
+const { load, store, reports } = connect()
 // Yksi tunniste koko palvelinprosessille: saman session muutokset voi perua yhdellä kertaa
 const runId = randomUUID()
-serveStdio(() => createServer(load, store, runId))
+serveStdio(() => createServer({ load, store, reports, runId }))

@@ -1,5 +1,6 @@
 import type { AgentStore } from './agentStore'
 import type { BankData, Transaction } from './data'
+import type { Report, ReportStore } from './reportStore'
 
 const tx = (id: string, paidOn: string, amount: number, counterparty: string, categoryId: string | null): Transaction => ({
   id,
@@ -20,6 +21,7 @@ export const testData = (): BankData => ({
     { id: 'tulot', name: 'Tulot', kind: 'income' },
     { id: 'siirrot', name: 'Omat siirrot', kind: 'transfer' },
   ],
+  imports: [{ id: 'tuonti', importedAt: '2026-11-04T10:00:00Z' }],
   transactions: [
     tx('1', '2026-10-31', 2500, 'KEKSITTY TYÖNANTAJA OY', 'tulot'),
     tx('2', '2026-11-03', -20.1, 'PAYPAL *XQ7731', null),
@@ -55,5 +57,13 @@ export function memoryStore(data: BankData): AgentStore {
         viimeisin: '2026-12-03T08:00:00Z',
       }))
     },
+  }
+}
+
+export function memoryReports(): ReportStore {
+  const saved: Report[] = []
+  return {
+    latest: async () => saved.at(-1) ?? null,
+    save: async (report) => void saved.push({ ...report, luotu: '2026-12-07T08:00:00Z' }),
   }
 }
