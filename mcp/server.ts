@@ -1,8 +1,10 @@
 import { McpServer } from '@modelcontextprotocol/server'
 import * as z from 'zod/v4'
+import type { AgentStore } from './agentStore'
 import type { LoadBankData } from './data'
 import { haeTapahtumat, OLETUSRAJA } from './tools/haeTapahtumat'
 import { kuukausiyhteenveto } from './tools/kuukausiyhteenveto'
+import { paivitaKategoria } from './tools/paivitaKategoria'
 
 const paiva = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Päivä muodossa VVVV-KK-PP')
 
@@ -17,7 +19,7 @@ async function respond(run: () => Promise<unknown>) {
 }
 
 /** Tiedonhaku annetaan parametrina, jotta palvelinta voi testata ilman tietokantaa */
-export function createServer(load: LoadBankData) {
+export function createServer(load: LoadBankData, store: AgentStore, runId: string) {
   const server = new McpServer({ name: 'ostostenseuranta', version: '0.1.0' })
 
   server.registerTool(
@@ -55,6 +57,42 @@ export function createServer(load: LoadBankData) {
       annotations: { readOnlyHint: true },
     },
     (args) => respond(async () => kuukausiyhteenveto(await load(), args)),
+  )
+
+  server.registerTool(
+    'paivita_kategoria',
+    {
+      description:
+        'Asettaa kategorian YHDELLE luokittelemattomalle tapahtumalle. Käytä vain, kun olet varma. ' +
+        'Jo luokiteltuja ei voi muuttaa. Muutos merkitään agentin tekemäksi ja sen voi perua.',
+      inputSchema: z.object({
+        tapahtuma_id: z.string().describe('Tapahtuman id työkalusta hae_tapahtumat'),
+        kategoria: z.string().describe('Olemassa olevan menokategorian nimi'),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    (args) => respond(async () => paivitaKategoria(await load(), store, runId, args)),
+  )
+
+  server.registerTool(
+    'hae_agentin_ajot',
+    {
+      description: 'Listaa ajot, joiden tekemiä luokitteluja on yhä voimassa, uusin ensin.',
+      annotations: { readOnlyHint: true },
+    },
+    () => respond(() => store.runs()),
+  )
+
+  server.registerTool(
+    'peru_ajon_muutokset',
+    {
+      description:
+        'Peruu yhden ajon tekemät luokittelut. Käytä vain käyttäjän nimenomaisesta pyynnöstä. ' +
+        'Käyttäjän myöhemmin korjaamiin tapahtumiin ei kosketa.',
+      inputSchema: z.object({ ajo_id: z.uuid().describe('Ajon tunniste työkalusta hae_agentin_ajot') }),
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    ({ ajo_id }) => respond(async () => ({ ajo_id, peruttu: await store.revert(ajo_id) })),
   )
 
   return server

@@ -1,6 +1,6 @@
 # Oma MCP-palvelin ja viikkoraportin agentit – suunnitelma
 
-Tila 3.12.2026: vaiheet 1 ja 2 valmiit (`hae_tapahtumat`, `kuukausiyhteenveto`).
+Tila 3.12.2026: vaiheet 1 ja 2 valmiit, vaihe 3 koodattu ja työkalut kokeiltu kehityskantaa vasten; agentti kokeilematta.
 
 Tavoite on portfolioon sopiva ja oikeasti toimiva kokonaisuus: oma MCP-palvelin
 tiliotedatan päälle ja agentit, jotka tekevät siitä viikkoraportin.
@@ -27,7 +27,8 @@ tiliotedatan päälle ja agentit, jotka tekevät siitä viikkoraportin.
 | `hae_toistuvat_maksut` | tilaukset, uudet ja hinnan muutokset | ei |
 | `etsi_poikkeamat` | isot ja tuplaveloitukset | ei |
 | `uudet_tapahtumat` | edellisen raportin jälkeen tuodut | ei |
-| `paivita_kategoria` | vain luokittelemattomat | kyllä |
+| `paivita_kategoria` | vain luokittelemattomat; ei omia siirtoja, ei menoa tuloksi | kyllä |
+| `hae_agentin_ajot` | ajot, joiden luokitteluja on voimassa | ei |
 | `peru_ajon_muutokset` | palauttaa yhden ajon luokittelut | kyllä |
 | `tallenna_raportti` | tallentaa viikkoraportin | kyllä |
 
@@ -63,6 +64,13 @@ Vaiheessa 2 `kuukausiyhteenveto` on omistajan itse kirjoitettava harjoitus.
 **Tuotantoon** agentit pääsevät vasta vaiheen 5 jälkeen erillisellä päätöksellä: arvioinnissa
 nolla väärää kirjoitusta käsin tehtyihin tai jo luokiteltuihin, peruminen kokeiltu ja
 JSON-varmuuskopio otettu. Repo muutetaan julkiseksi aikaisintaan lopuksi, kun historia on tarkistettu.
+
+## Vaihe 3: luokittelijan käyttöönotto
+
+1. Aja kehitysprojektin SQL Editorissa `supabase/migrations/20261203080000_agent_category.sql`.
+2. Aja samassa paikassa `supabase/tests/agent_rls.sql` (tarvitsee toisen testikäyttäjän).
+3. Avaa uusi Claude Code -sessio ja pyydä: "Käytä luokittelija-agenttia luokittelemattomiin tapahtumiin."
+4. Peru ajo pyytämällä: "Näytä agentin ajot ja peru viimeisin."
 
 ## Vaihe 1: kehityskannan käyttöönotto
 

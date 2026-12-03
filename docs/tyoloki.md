@@ -1,0 +1,44 @@
+# Työloki: MCP-palvelin ja agentit
+
+Lyhyesti, mitä on tehty ja miksi. Uusin ylimpänä. Koko suunnitelma: [mcp-suunnitelma.md](mcp-suunnitelma.md).
+
+## 3.12.2026 – Vaihe 3: luokittelija (haara `feature/mcp-vaihe3-luokittelija`)
+
+- Migraatio `20261203080000_agent_category.sql`: luokittelun lähde `agent`, ajon tunniste ja aika.
+- Työkalut `paivita_kategoria`, `hae_agentin_ajot` ja `peru_ajon_muutokset`.
+- Palvelin valvoo säännöt: vain luokittelemattomat, ei omia siirtoja, ei lähtevää rahaa tuloksi.
+  Peruminen ei koske käyttäjän myöhemmin korjaamiin.
+- Agentti `.claude/agents/luokittelija.md`: saa vain hakea tapahtumia ja päivittää kategorian.
+- Testattu: 225 testiä, lint, build. Migraatio ja RLS-testi `agent_rls.sql` ajettu kehityskannassa.
+  Luokittelu, uudelleenluokittelun esto ja peruminen kokeiltu kehityskantaa vasten.
+- Agentti kokeiltu kehityskantaa vasten: 28 luokittelemattomasta luokiteltiin 24, 4 jätettiin
+  (yksityishenkilö, PayPal ×2, MobilePay). Ajo `7486934b-f3e5-4d29-874f-4bcb3b57fe18`, peruttavissa.
+
+## 3.12.2026 – Vaihe 2: MCP-palvelin (PR 17)
+
+- Paikallinen stdio-palvelin kansiossa `mcp/`, virallinen MCP SDK (versio 2), määritelty `.mcp.json`:ssa.
+- `hae_tapahtumat`: rajaus päivillä, kategorialla tai luokittelemattomilla.
+- `kuukausiyhteenveto`: testi kirjoitettiin ensin (punainen), sitten toteutus. Käyttää samaa
+  laskentaa (`bankMonth`) kuin sovelluksen Tilimenot-sivu.
+- Viestikenttää ei haeta kannasta lainkaan, joten se ei päädy mallille.
+- Palvelin kirjautuu tavallisena käyttäjänä (RLS) ja suostuu toistaiseksi vain kehityskantaan.
+
+## 2.12.2026 – E2E-testit CI:hin (PR 16)
+
+- GitHub Actions ajaa Playwright-testit kehityskantaa vasten ja keskeyttää saman haaran vanhat ajot.
+
+## 2.12.2026 – Vaihe 1: kehityskanta (PR 15)
+
+- Erillinen Supabase-projekti `ostostenseuranta-dev`.
+- Keksitty tiliaineisto (`npm run seed:dev`), jossa oikeat kategoriat ja poikkeamat tunnetaan.
+- Migraatio, joka antaa vanhoille tauluille rajapinnan käyttöoikeudet uudessa projektissa.
+- Havainto: toistuvien maksujen tunnistus antaa keksityllä datalla kaksi väärää osumaa
+  (ruokakauppoja). Päätetään vaiheessa 4.
+
+## Seuraavaksi
+
+| Vaihe | Sisältö |
+|---|---|
+| 4 | toistuvat maksut, poikkeamat, raporttitaulu, orkestroija ja muut agentit |
+| 5 | arviointi, mittarit, maanantaiajastus |
+| 6 | raporttisivu, README ja kaavio |

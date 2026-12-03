@@ -33,5 +33,7 @@ dist-ssr
 test-results/
 playwright-report/
 
-# Claude Code
-.claude/
+# Claude Code: vain agenttien ja taitojen määrittelyt versionhallintaan
+.claude/*
+!.claude/agents/
+!.claude/skills/
