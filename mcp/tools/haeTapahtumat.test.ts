@@ -36,7 +36,7 @@ describe('haeTapahtumat', () => {
   })
 
   it('kertoo virheelliset rajaukset', () => {
-    expect(() => haeTapahtumat(data, { kategoria: 'Lelut' })).toThrow('Vaihtoehdot: Ruoka, Tulot')
+    expect(() => haeTapahtumat(data, { kategoria: 'Lelut' })).toThrow('Vaihtoehdot: Ruoka, Tulot, Omat siirrot')
     expect(() => haeTapahtumat(data, { alku: '2026-12-01', loppu: '2026-11-01' })).toThrow('alku')
     expect(() => haeTapahtumat(data, { kategoria: 'Ruoka', luokittelematon: true })).toThrow('joko')
   })

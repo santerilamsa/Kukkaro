@@ -2,12 +2,15 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import { describe, expect, it } from 'vitest'
 import type { LoadBankData } from './data'
 import { createServer } from './server'
-import { testData } from './testData'
+import { memoryStore, testData } from './testData'
 
-async function connect(load: LoadBankData = async () => testData()) {
+const RUN = '11111111-1111-4111-8111-111111111111'
+
+async function connect(load?: LoadBankData) {
+  const data = testData()
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 'testi', version: '1.0.0' })
-  await createServer(load).connect(serverTransport)
+  await createServer(load ?? (async () => data), memoryStore(data), RUN).connect(serverTransport)
   await client.connect(clientTransport)
   return client
 }
@@ -37,6 +40,18 @@ describe('MCP-palvelin', () => {
     const client = await connect()
     const result = await client.callTool({ name: 'kuukausiyhteenveto', arguments: { kuukausi: 'marraskuu' } })
     expect(result.isError).toBe(true)
+  })
+
+  it('luokittelee, listaa ajon ja peruu sen', async () => {
+    const client = await connect()
+    const call = async (name: string, args: Record<string, unknown> = {}) =>
+      JSON.parse(text(await client.callTool({ name, arguments: args })))
+
+    await call('paivita_kategoria', { tapahtuma_id: '2', kategoria: 'Ruoka' })
+    expect((await call('hae_tapahtumat', { luokittelematon: true })).loytyi).toBe(0)
+    expect(await call('hae_agentin_ajot')).toMatchObject([{ ajo_id: RUN, muutoksia: 1 }])
+    expect(await call('peru_ajon_muutokset', { ajo_id: RUN })).toEqual({ ajo_id: RUN, peruttu: 1 })
+    expect((await call('hae_tapahtumat', { luokittelematon: true })).loytyi).toBe(1)
   })
 
   it('hylkää väärän muotoisen päivän', async () => {
