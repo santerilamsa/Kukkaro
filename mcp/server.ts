@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/server'
 import * as z from 'zod/v4'
 import type { LoadBankData } from './data'
 import { haeTapahtumat, OLETUSRAJA } from './tools/haeTapahtumat'
+import { kuukausiyhteenveto } from './tools/kuukausiyhteenveto'
 
 const paiva = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Päivä muodossa VVVV-KK-PP')
 
@@ -35,6 +36,25 @@ export function createServer(load: LoadBankData) {
       annotations: { readOnlyHint: true },
     },
     (args) => respond(async () => haeTapahtumat(await load(), args)),
+  )
+
+  server.registerTool(
+    'kuukausiyhteenveto',
+    {
+      description:
+        'Yhden kuukauden menot ja tulot euroina sekä menot kategorioittain, suurin ensin. ' +
+        'Kenttä "luokittelemattomia" on ilman kategoriaa olevien tapahtumien määrä. ' +
+        'Käytä tätä, kun kysytään mihin raha meni; yksittäiset tapahtumat saa työkalulla hae_tapahtumat.',
+      inputSchema: z.object({
+        kuukausi: z
+          .string()
+          .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Kuukausi muodossa VVVV-KK')
+          .optional()
+          .describe('Esim. "2026-11". Oletus: uusin kuukausi, jolta on tapahtumia'),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    (args) => respond(async () => kuukausiyhteenveto(await load(), args)),
   )
 
   return server

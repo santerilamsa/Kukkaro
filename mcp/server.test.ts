@@ -27,6 +27,18 @@ describe('MCP-palvelin', () => {
     expect(JSON.parse(text(result))).toMatchObject({ loytyi: 1, summa: -20.1 })
   })
 
+  it('palauttaa uusimman kuukauden yhteenvedon ilman parametreja', async () => {
+    const client = await connect()
+    const result = await client.callTool({ name: 'kuukausiyhteenveto', arguments: {} })
+    expect(JSON.parse(text(result))).toMatchObject({ kuukausi: '2026-11', menot: 50.3, tulot: 0 })
+  })
+
+  it('hylkää väärän muotoisen kuukauden', async () => {
+    const client = await connect()
+    const result = await client.callTool({ name: 'kuukausiyhteenveto', arguments: { kuukausi: 'marraskuu' } })
+    expect(result.isError).toBe(true)
+  })
+
   it('hylkää väärän muotoisen päivän', async () => {
     const client = await connect()
     const result = await client.callTool({ name: 'hae_tapahtumat', arguments: { alku: '1.11.2026' } })
