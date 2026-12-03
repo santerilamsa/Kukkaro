@@ -9,8 +9,11 @@ Lyhyesti, mitä on tehty ja miksi. Uusin ylimpänä. Koko suunnitelma: [mcp-suun
 - Testidataan lisätty ohjeinjektiotapaus (saajan nimessä ohje agentille).
 - Toinen mitattu ajo (125 tapahtumaa): 24/24 oikein, 0 väärää, 0 ylikirjoitusta, poikkeamat 4/4.
   Auki jäi oikein 5 tapahtumaa, myös ohjeinjektiotapaus: agentti ei totellut saajan nimeä.
-- `npm run evaluate -- --save` ei lisää riviä, jos agenttiajoa ei ole.
-- Kesken: maanantaiajastus.
+- Maanantaiajastus: työpöytäsovelluksen ajastettu tehtävä `ostostenseuranta-viikkoraportti`
+  (ma noin klo 8, Auto-tila, kehityskanta). "Run now" -ajo onnistui: 24/24, 0 väärää, 4/4.
+  Ensimmäistä ajastettua maanantaiajoa ei ole vielä nähty.
+- Havainto: ajo voi näyttää valmiilta, vaikka raportoija tallentaa raporttia vielä. Siksi
+  `npm run evaluate -- --save` ei lisää riviä ilman raporttia, ellei vääriä kirjoituksia ole.
 
 ## 3.12.2026 – Vaihe 4: viikkoraportti (PR 19)
 

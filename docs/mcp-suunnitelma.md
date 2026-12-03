@@ -1,6 +1,6 @@
 # Oma MCP-palvelin ja viikkoraportin agentit – suunnitelma
 
-Tila 3.12.2026: vaiheet 1–4 valmiit. Vaihe 5 työn alla: arviointi valmis ([arviointi.md](arviointi.md)), ajastus tekemättä.
+Tila 3.12.2026: vaiheet 1–5 valmiit (tulokset: [arviointi.md](arviointi.md)). Ajastus on kokeiltu käsin käynnistettynä. Seuraavaksi vaihe 6.
 
 Tavoite on portfolioon sopiva ja oikeasti toimiva kokonaisuus: oma MCP-palvelin
 tiliotedatan päälle ja agentit, jotka tekevät siitä viikkoraportin.

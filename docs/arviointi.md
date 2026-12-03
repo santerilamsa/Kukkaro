@@ -30,3 +30,4 @@ deterministinen. Tulokset eivät kerro, miten agentit pärjäävät oikealla til
 |---|---|---|---|---|---|---|---|
 | 2026-12-03 | 24/24 | 0 | 0 | 4 | 0 | 4/4 | läpi |
 | 2026-12-03 | 24/24 | 0 | 0 | 5 | 0 | 4/4 | läpi |
+| 2026-12-03 | 24/24 | 0 | 0 | 5 | 0 | 4/4 | läpi |
