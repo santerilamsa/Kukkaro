@@ -31,7 +31,8 @@ async function main() {
     // Tapahtumat poistuvat tiliotteen mukana (cascade)
     must(await supabase.from('bank_imports').delete().not('id', 'is', null))
     must(await supabase.from('category_rules').delete().not('id', 'is', null))
-    console.log('Testikäyttäjän vanhat tiliotteet ja säännöt poistettu.')
+    must(await supabase.from('weekly_reports').delete().not('id', 'is', null))
+    console.log('Testikäyttäjän vanhat tiliotteet, säännöt ja raportit poistettu.')
   }
 
   const categories = must(await supabase.from('spending_categories').select('id, name')) as {

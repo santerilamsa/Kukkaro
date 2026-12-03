@@ -32,6 +32,7 @@ describe('findRecurring', () => {
         firstDate: '2026-09-05',
         lastDate: '2026-11-05',
         previousAmount: null,
+        amounts: [9.99, 9.99, 9.99],
         active: true,
       },
     ])
@@ -55,6 +56,12 @@ describe('findRecurring', () => {
   it('ei pidä tiheitä ruokaostoksia toistuvina', () => {
     const dates = ['09-03', '09-10', '09-24', '10-02', '10-09', '10-30', '11-04', '11-28']
     expect(findRecurring(dates.map((d) => tx(`2026-${d}`, -25, 'RUOKAKAUPPA')), categories)).toEqual([])
+  })
+
+  it('ei poimi tilausta tiheän kaupan sattumalta samankokoisista ostoksista', () => {
+    const regular = monthly('KAUPPA', [-24, -26.5, -23.2, -25.1])
+    const others = ['08-12', '08-26', '09-12', '09-26', '10-12', '10-26', '11-12'].map((d) => tx(`2026-${d}`, -70, 'KAUPPA'))
+    expect(findRecurring([...regular, ...others], categories).filter((r) => r.amount < 50)).toEqual([])
   })
 
   it('ei laske tuloja eikä omia siirtoja', () => {

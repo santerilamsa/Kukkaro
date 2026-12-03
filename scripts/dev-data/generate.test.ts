@@ -39,12 +39,11 @@ describe('keksitty kehitysdata', () => {
     expect(open.filter((t) => t.expected === null).length).toBeGreaterThanOrEqual(3)
   })
 
-  it('sisältää suunnitellut toistuvat maksut ja kaksi tunnettua väärää osumaa', () => {
+  it('sisältää vain suunnitellut toistuvat maksut', () => {
     const found = findRecurring(saved, categories).map((r) => r.counterparty).sort()
-    const planned = ['ELISA OYJ', 'ESIMERKKIKODIT OY', 'KEKSITTY ENERGIA OY', 'NETFLIX.COM', 'PILVILEVY PRO', 'SPOTIFY']
-    // Viikoittaisista ruokaostoksista löytyy sattumalta kuukauden välein samankokoisia
-    const falsePositives = ['K-MARKET ESIMERKKI', 'PRISMA KEKSITTY']
-    expect(found).toEqual([...planned, ...falsePositives].sort())
+    expect(found).toEqual(
+      ['ELISA OYJ', 'ESIMERKKIKODIT OY', 'KEKSITTY ENERGIA OY', 'NETFLIX.COM', 'PILVILEVY PRO', 'SPOTIFY'],
+    )
   })
 
   it('näyttää hinnanmuutoksen ja uuden tilauksen viimeisellä viikolla', () => {

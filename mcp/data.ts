@@ -3,13 +3,13 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { SavedTransaction, SpendingCategory } from '../src/lib/bank/bankData'
+import type { BankImport, SavedTransaction, SpendingCategory } from '../src/lib/bank/bankData'
 import { check, fetchPages } from '../src/lib/pages'
 
 /** Sama muoto kuin sovelluksessa, joten src/lib/bank-laskenta toimii sellaisenaan */
 export type Transaction = SavedTransaction & { type: string | null }
 
-export type BankData = { transactions: Transaction[]; categories: SpendingCategory[] }
+export type BankData = { transactions: Transaction[]; categories: SpendingCategory[]; imports: BankImport[] }
 
 export type LoadBankData = () => Promise<BankData>
 
@@ -25,8 +25,9 @@ type Row = {
 }
 
 export async function fetchBankData(supabase: SupabaseClient): Promise<BankData> {
-  const [categories, rows] = await Promise.all([
+  const [categories, imports, rows] = await Promise.all([
     supabase.from('spending_categories').select('id, name, kind').order('name'),
+    supabase.from('bank_imports').select('id, imported_at').order('imported_at'),
     fetchPages<Row>((from, to) =>
       supabase
         .from('bank_transactions')
@@ -40,6 +41,7 @@ export async function fetchBankData(supabase: SupabaseClient): Promise<BankData>
   ])
   return {
     categories: check(categories) as SpendingCategory[],
+    imports: (check(imports) as { id: string; imported_at: string }[]).map((i) => ({ id: i.id, importedAt: i.imported_at })),
     transactions: rows.map((r) => ({
       id: r.id,
       paidOn: r.paid_on,

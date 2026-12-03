@@ -2,7 +2,21 @@
 
 Lyhyesti, mitä on tehty ja miksi. Uusin ylimpänä. Koko suunnitelma: [mcp-suunnitelma.md](mcp-suunnitelma.md).
 
-## 3.12.2026 – Vaihe 3: luokittelija (haara `feature/mcp-vaihe3-luokittelija`)
+## 3.12.2026 – Vaihe 4: viikkoraportti (haara `feature/mcp-vaihe4-viikkoraportti`)
+
+- Korjattu toistuvien maksujen väärät osumat: tiheältä saajalta (esim. ruokakauppa) hyväksytään
+  vain tasahintainen sarja. Korjaus näkyy myös sovelluksen Tilimenot-sivulla.
+- Taulu `weekly_reports` muistaa, mihin tuontiin asti on raportoitu.
+- Työkalut `hae_toistuvat_maksut`, `uudet_tapahtumat`, `etsi_poikkeamat`, `tallenna_raportti`
+  ja `hae_viimeisin_raportti`.
+- Agentit `poikkeamien-etsija` ja `raportoija` sekä orkestroiva taito `viikkoraportti`.
+- Testattu: 234 testiä; poikkeamien haku löytää keksitystä datasta täsmälleen neljä suunniteltua.
+- Migraatio ajettu ja koko ketju ("Tee viikkoraportti") kokeiltu kehityskannassa. Tulos tarkistettu
+  oikeita vastauksia vasten (yksi ajo, keksitty data): luokittelija 24/24 oikein, 0 väärää; auki jäi
+  vain 4 tapahtumaa, joista kategoriaa ei voi päätellä. Raportissa kaikki 4 suunniteltua poikkeamaa.
+  Raportti tallentui kerran, eikä sen jälkeen ollut uutta.
+
+## 3.12.2026 – Vaihe 3: luokittelija (PR 18)
 
 - Migraatio `20261203080000_agent_category.sql`: luokittelun lähde `agent`, ajon tunniste ja aika.
 - Työkalut `paivita_kategoria`, `hae_agentin_ajot` ja `peru_ajon_muutokset`.
@@ -39,6 +53,5 @@ Lyhyesti, mitä on tehty ja miksi. Uusin ylimpänä. Koko suunnitelma: [mcp-suun
 
 | Vaihe | Sisältö |
 |---|---|
-| 4 | toistuvat maksut, poikkeamat, raporttitaulu, orkestroija ja muut agentit |
 | 5 | arviointi, mittarit, maanantaiajastus |
 | 6 | raporttisivu, README ja kaavio |
