@@ -54,9 +54,9 @@ async function main() {
   console.log(result.passed ? 'LÄPI' : 'EI LÄPI')
 
   if (process.argv.includes('--save')) {
-    // Ennen viikkoraporttia ei ole mitattavaa, joten tulostaulukkoon ei lisätä tyhjää riviä
-    if (result.classified === 0 && result.anomalies === null) {
-      console.log('Ei tallennettu: agenttiajoa ei ole. Aja ensin "Tee viikkoraportti".')
+    // Ilman raporttia ajo on kesken tai tekemättä. Väärät kirjoitukset kirjataan silti aina.
+    if (result.anomalies === null && result.wrong.length === 0 && result.overwritten === 0) {
+      console.log('Ei tallennettu: raporttia ei ole. Aja "Tee viikkoraportti" tai odota, että ajo valmistuu.')
       return
     }
     const date = new Date().toISOString().slice(0, 10)
