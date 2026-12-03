@@ -2,6 +2,22 @@
 
 Lyhyesti, mitä on tehty ja miksi. Uusin ylimpänä. Koko suunnitelma: [mcp-suunnitelma.md](mcp-suunnitelma.md).
 
+## 3.12.2026 – Käyttöönotto omilla tiedoilla (haara `feature/mcp-tuotanto`)
+
+- MCP-palvelin käyttää tuotantoa vain, kun `.env.tuotanto.local` sisältää `SALLI_TUOTANTO=kylla`;
+  muuten kehityskantaa. Salaiset avaimet torjutaan. Ohje: [kayttoonotto-tuotanto.md](kayttoonotto-tuotanto.md).
+- Testattu: 247 testiä, lint, build; palvelin kokeiltu kehityskantaa vasten.
+- Tuotantoyhteys toimii: haku omilla tiedoilla onnistui (4 luokittelematonta). Asetukset luetaan
+  vain palvelimen käynnistyessä, joten muutoksen jälkeen sovellus käynnistetään uudelleen.
+- Ensimmäinen luokitteluajo omilla tiedoilla (varmuuskopio ja migraatiot käyttäjän vahvistamina):
+  4 luokittelemattomasta 1 luokiteltiin, 3 jäi oikein arvaamatta auki. Ei virheitä; tarkistettu kannasta.
+  Ajo `e5f70afd-6aa1-4ba3-9780-520d638b9f6a`, peruttavissa.
+- Kolme auki jäänyttä maksua luokiteltiin ruoaksi, kun käyttäjä kertoi niiden olevan koulun kahvila
+  (sama ajo). Sääntöä ei syntynyt.
+- Ensimmäinen viikkoraportti omilla tiedoilla tallennettu: 49 uutta tapahtumaa, 1 poikkeama.
+- Maanantain ajastus `ostostenseuranta-viikkoraportti` laitettiin tauolle: se käyttäisi muuten tuotantoa.
+- Kesken: päätös ajastuksesta omilla tiedoilla ja commit.
+
 ## 3.12.2026 – Vaihe 5: arviointi (haara `feature/mcp-vaihe5-arviointi`)
 
 - `npm run evaluate` vertaa agenttiajon tulosta oikeisiin vastauksiin; tulokset: [arviointi.md](arviointi.md).

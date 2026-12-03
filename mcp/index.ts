@@ -4,15 +4,24 @@
  */
 
 import { randomUUID } from 'node:crypto'
-import { fileURLToPath } from 'node:url'
+import { existsSync, readFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { connectBank } from './connect'
 import { createServer } from './server'
+import { chooseSettings, type Env } from './settings'
+
+/** Lukee asetustiedoston projektin juuresta; null, jos sitä ei ole */
+function envFile(name: string): Env | null {
+  const path = new URL(`../${name}`, import.meta.url)
+  return existsSync(path) ? parseEnv(readFileSync(path, 'utf8')) : null
+}
 
 function connect(): ReturnType<typeof connectBank> {
   try {
-    process.loadEnvFile(fileURLToPath(new URL('../.env.devkanta.local', import.meta.url)))
-    return connectBank(process.env)
+    const settings = chooseSettings(envFile('.env.tuotanto.local'), envFile('.env.devkanta.local'))
+    console.error(`Ostostenseuranta: käytössä ${settings.target}`)
+    return connectBank(settings)
   } catch (error) {
     // Palvelin käynnistyy silti, jotta syy näkyy työkalun vastauksessa
     console.error(error)

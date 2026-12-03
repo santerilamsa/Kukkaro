@@ -1,0 +1,51 @@
+import { assertDevTarget, PRODUCTION_REF } from '../scripts/dev-data/target'
+
+export type Env = Record<string, string | undefined>
+
+export type Settings = {
+  target: 'devkanta' | 'tuotanto'
+  url: string
+  key: string
+  email: string
+  password: string
+}
+
+/** service_role- ja secret-avaimet ohittaisivat rivitason suojauksen */
+function isSecretKey(key: string): boolean {
+  if (key.startsWith('sb_secret_')) return true
+  const payload = key.split('.')[1]
+  if (!payload) return false
+  try {
+    return (JSON.parse(Buffer.from(payload, 'base64url').toString()) as { role?: string }).role === 'service_role'
+  } catch {
+    return false
+  }
+}
+
+function read(env: Env, file: string, prefix: 'DEV' | 'TUOTANTO'): Omit<Settings, 'target' | 'url'> {
+  const key = env.VITE_SUPABASE_ANON_KEY
+  const email = env[`${prefix}_EMAIL`]
+  const password = env[`${prefix}_PASSWORD`]
+  if (!key || key === 'xxxx' || !email || !password) {
+    throw new Error(`Tiedostosta ${file} puuttuu avain, ${prefix}_EMAIL tai ${prefix}_PASSWORD.`)
+  }
+  if (isSecretKey(key)) throw new Error(`Tiedostossa ${file} on salainen avain. Käytä julkista anon-avainta.`)
+  return { key, email, password }
+}
+
+/**
+ * Valitsee kannan. Tuotanto otetaan käyttöön vain, kun .env.tuotanto.local sisältää rivin
+ * SALLI_TUOTANTO=kylla. Virheelliset tuotantoasetukset eivät vaihda hiljaa kehityskantaan.
+ */
+export function chooseSettings(production: Env | null, dev: Env | null): Settings {
+  if (production?.SALLI_TUOTANTO === 'kylla') {
+    const url = production.VITE_SUPABASE_URL
+    if (!url?.toLowerCase().includes(PRODUCTION_REF)) {
+      throw new Error('Tiedoston .env.tuotanto.local osoite ei ole tuotantokanta.')
+    }
+    return { target: 'tuotanto', url, ...read(production, '.env.tuotanto.local', 'TUOTANTO') }
+  }
+  if (!dev) throw new Error('Tiedosto .env.devkanta.local puuttuu.')
+  const url = assertDevTarget(dev.VITE_SUPABASE_URL)
+  return { target: 'devkanta', url, ...read(dev, '.env.devkanta.local', 'DEV') }
+}
