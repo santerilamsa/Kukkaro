@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Check, RotateCw, X } from 'lucide-react'
 import { loadImage } from '../lib/loadImage'
+import { findReceiptRect, MIN_RECT, type Rect } from '../lib/receiptRect'
 
-/** Rajaus kuvan suhteellisina koordinaatteina 0–1 */
-type Rect = { x: number; y: number; w: number; h: number }
 type Drag = { mode: 'move' | 'nw' | 'ne' | 'sw' | 'se'; startX: number; startY: number; start: Rect }
 
-const MIN = 0.08 // pienin rajaus (8 % kuvan leveydestä/korkeudesta)
+const MIN = MIN_RECT
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
 /** Piirtää kuvan kanvakselle käännettynä (0/90/180/270 astetta) */
@@ -24,25 +23,7 @@ async function rotatedCanvas(file: File, turns: number): Promise<HTMLCanvasEleme
   return c
 }
 
-/** Pisin yhtenäinen jakso, jossa arvo on vähintään raja */
-function longestRun(values: number[], min: number): [number, number] | null {
-  let best: [number, number] | null = null
-  let start = -1
-  for (let i = 0; i <= values.length; i++) {
-    const ok = i < values.length && values[i] >= min
-    if (ok && start < 0) start = i
-    if (!ok && start >= 0) {
-      if (!best || i - start > best[1] - best[0]) best = [start, i]
-      start = -1
-    }
-  }
-  return best
-}
-
-/**
- * Arvaa kuitin paikan: kirkkain yhtenäinen alue (paperi) tummaa taustaa vasten.
- * Palauttaa null, jos selvää paperialuetta ei löydy; silloin käytetään oletusrajausta.
- */
+/** Arvaa kuitin paikan kuvasta; null, jos selvää paperialuetta ei löydy */
 function detectReceipt(canvas: HTMLCanvasElement): Rect | null {
   const w = 160
   const h = Math.max(1, Math.round((canvas.height / canvas.width) * w))
@@ -53,62 +34,8 @@ function detectReceipt(canvas: HTMLCanvasElement): Rect | null {
   ctx.drawImage(canvas, 0, 0, w, h)
   const d = ctx.getImageData(0, 0, w, h).data
   const gray = new Float32Array(w * h)
-  const hist = new Array<number>(256).fill(0)
-  for (let i = 0; i < w * h; i++) {
-    const g = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]
-    gray[i] = g
-    hist[Math.round(g)]++
-  }
-  // Otsun menetelmä: raja, joka erottaa vaalean paperin tummasta taustasta
-  let sum = 0
-  for (let t = 0; t < 256; t++) sum += t * hist[t]
-  let wB = 0
-  let sumB = 0
-  let best = 0
-  let threshold = 128
-  for (let t = 0; t < 256; t++) {
-    wB += hist[t]
-    if (wB === 0) continue
-    const wF = w * h - wB
-    if (wF === 0) break
-    sumB += t * hist[t]
-    const between = wB * wF * (sumB / wB - (sum - sumB) / wF) ** 2
-    if (between > best) {
-      best = between
-      threshold = t
-    }
-  }
-
-  // Varjossa oleva paperi on tummempaa kuin valoisa, joten raja otetaan Otsua alempaa
-  threshold *= 0.8
-
-  const cols = new Array<number>(w).fill(0)
-  const rows = new Array<number>(h).fill(0)
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++)
-      if (gray[y * w + x] > threshold) {
-        cols[x]++
-        rows[y]++
-      }
-  const xs = longestRun(cols.map((c) => c / h), 0.3 * Math.max(...cols) / h)
-  if (!xs) return null
-  // Rivit lasketaan vain löydetyltä paperin leveydeltä
-  const rowFrac = new Array<number>(h).fill(0)
-  for (let y = 0; y < h; y++) {
-    let c = 0
-    for (let x = xs[0]; x < xs[1]; x++) if (gray[y * w + x] > threshold) c++
-    rowFrac[y] = c / (xs[1] - xs[0])
-  }
-  const ys = longestRun(rowFrac, 0.3)
-  if (!ys) return null
-
-  const pad = 0.02
-  const x = clamp(xs[0] / w - pad, 0, 1)
-  const y = clamp(ys[0] / h - pad, 0, 1)
-  const rect = { x, y, w: clamp(xs[1] / w + pad, 0, 1) - x, h: clamp(ys[1] / h + pad, 0, 1) - y }
-  // Liian pieni tai liian laaja löytö ei ole luotettava
-  const area = rect.w * rect.h
-  return area < 0.15 || area > 0.97 || rect.w < MIN || rect.h < MIN ? null : rect
+  for (let i = 0; i < w * h; i++) gray[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]
+  return findReceiptRect(gray, w, h)
 }
 
 type Props = {
