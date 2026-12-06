@@ -34,7 +34,12 @@ describe('valmiit säännöt', () => {
     expect(categorize(tx(name))).toEqual({ category, source: 'builtin' })
   })
 
-  it.each(['VRK ESIMERKKI', 'ABCD OY', 'SALESIANO', 'TUNTEMATON OY'])('ei arvaa: %s', (name) => {
+  it('tunnistaa Salen vain saajan alusta', () => {
+    expect(categorize(tx('SALE KEMPELE')).category).toBe('Ruoka')
+    expect(categorize(tx('Sale-kauppa Oulu')).category).toBe('Ruoka')
+  })
+
+  it.each(['VRK ESIMERKKI', 'ABCD OY', 'SALESIANO', 'TUNTEMATON OY', 'HOTEL SALE', 'SUMMER SALE OY'])('ei arvaa: %s', (name) => {
     expect(categorize(tx(name))).toEqual({ category: null, source: null })
   })
 
@@ -83,6 +88,12 @@ describe('omat säännöt', () => {
     const rules = [{ keyword: 'abc', category: 'Liikenne' }]
     expect(categorize(tx('ABC KEMPELE'), rules).source).toBe('own')
     expect(categorize(tx('ABCDE OY'), rules).category).toBeNull()
+  })
+
+  it('ei yhdistä saajaa ja viestiä yhdeksi tekstiksi', () => {
+    const rules = [{ keyword: 'kioski pohjoinen', category: 'Viihde' }]
+    expect(categorize(tx('KIOSKI', { message: 'POHJOINEN' }), rules).category).toBeNull()
+    expect(categorize(tx('KIOSKI POHJOINEN', { message: 'POHJOINEN' }), rules).category).toBe('Viihde')
   })
 
   it('ohittaa tyhjän hakusanan', () => {
