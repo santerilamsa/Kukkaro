@@ -6,7 +6,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-gLmGryUXttcXrm/nV5F93djXfVgPCb3LHArkZ+bX1n4=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data: https://tudmbfgwzaljjmyzzvff.supabase.co; connect-src 'self' blob: data: https://tudmbfgwzaljjmyzzvff.supabase.co wss://tudmbfgwzaljjmyzzvff.supabase.co https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' 'sha256-gLmGryUXttcXrm/nV5F93djXfVgPCb3LHArkZ+bX1n4=' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v7.0.0/dist/worker.min.js https://cdn.jsdelivr.net/npm/tesseract.js-core@v7.0.0/; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data: https://tudmbfgwzaljjmyzzvff.supabase.co; connect-src 'self' blob: data: https://tudmbfgwzaljjmyzzvff.supabase.co wss://tudmbfgwzaljjmyzzvff.supabase.co https://cdn.jsdelivr.net/npm/@tesseract.js-data/fin/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
         },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "DENY" },

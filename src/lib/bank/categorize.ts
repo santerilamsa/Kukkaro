@@ -29,11 +29,12 @@ export type Categorization = { category: string | null; source: 'own' | 'builtin
 
 /**
  * Valmiit hakusanat. Tavallinen sana osuu vain kokonaisena ("VR" ei osu sanaan "VRK"),
- * tähdellä alkava myös yhdyssanan sisältä ("*APTEEKKI" osuu sanaan "KESKUSAPTEEKKI").
+ * tähdellä alkava myös yhdyssanan sisältä ("*APTEEKKI" osuu sanaan "KESKUSAPTEEKKI"),
+ * ja kursorilla (^) alkava vain saajan alusta ("^SALE" osuu "SALE KEMPELE", ei "HOTEL SALE").
  */
 const BUILTIN: [DefaultCategory, string[]][] = [
   ['Ruoka', [
-    'K MARKET', 'K SUPERMARKET', 'K CITYMARKET', 'S MARKET', 'PRISMA', 'SALE', 'ALEPA', 'LIDL', 'M MARKET',
+    'K MARKET', 'K SUPERMARKET', 'K CITYMARKET', 'S MARKET', 'PRISMA', '^SALE', 'ALEPA', 'LIDL', 'M MARKET',
     'HESBURGER', 'MCDONALDS', 'BURGER KING', 'KOTIPIZZA', 'SUBWAY', 'WOLT', 'FOODORA', '*RAVINTOLA', '*PIZZERIA',
   ]],
   ['Liikenne', ['VR', 'HSL', 'MATKAHUOLTO', 'NESTE', 'ST1', 'SHELL', 'TEBOIL', 'ABC', '*PYSÄKÖINTI', 'EASYPARK']],
@@ -56,9 +57,11 @@ export const normalize = (text: string) =>
     .trim()
 
 function matches(text: string, keyword: string) {
-  const inside = keyword.startsWith('*')
   const word = normalize(keyword)
-  return inside ? text.includes(word) : ` ${text} `.includes(` ${word} `)
+  if (keyword.startsWith('*')) return text.includes(word)
+  // Ketjun nimi on yleensä saajan alussa; yleinen sana muualla ("HOTEL SALE") ei ole sama ketju
+  if (keyword.startsWith('^')) return `${text} `.startsWith(`${word} `)
+  return ` ${text} `.includes(` ${word} `)
 }
 
 /** Vuokra ja vastike kerrotaan usein vain viestissä */
@@ -82,11 +85,12 @@ export function matchingRule<T extends { keyword: string }>(
   tx: { counterparty: string; message: string | null },
   rules: readonly T[],
 ): T | null {
-  const text = normalize(`${tx.counterparty} ${tx.message ?? ''}`)
+  // Kentät haetaan erikseen, ettei hakusana osu saajan lopun ja viestin alun yli
+  const fields = [normalize(tx.counterparty), normalize(tx.message ?? '')]
   let best: { length: number; rule: T } | null = null
   for (const rule of rules) {
     const keyword = normalize(rule.keyword)
-    if (keyword && matches(text, keyword) && (!best || keyword.length > best.length)) {
+    if (keyword && fields.some((text) => matches(text, keyword)) && (!best || keyword.length > best.length)) {
       best = { length: keyword.length, rule }
     }
   }
