@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  Newspaper,
   PiggyBank,
   ReceiptText,
   ScanLine,
@@ -56,6 +57,7 @@ const navSections: NavSection[] = [
     items: [
       { to: '/tiliote', label: 'Tilimenot', icon: Landmark },
       { to: '/tiliote/tuonti', label: 'Tuo tiliote', icon: FileUp },
+      { to: '/raportit', label: 'Viikkoraportit', icon: Newspaper },
     ],
   },
   {
