@@ -1799,8 +1799,12 @@ html {
   }
 
   .nav-item {
-    padding-top: 8px;
-    padding-bottom: 8px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+
+  .brand {
+    padding-bottom: 12px;
   }
 }
 
@@ -2005,4 +2009,59 @@ html {
 .sticker-rate {
   font-size: 0.85rem;
   font-weight: 600;
+}
+
+/* ---------- Viikkoraportit ---------- */
+
+.markdown {
+  overflow-wrap: anywhere;
+}
+
+.markdown h3 {
+  margin: 16px 0 6px;
+  font-size: 1rem;
+}
+
+.markdown ul,
+.markdown ol {
+  margin: 0 0 8px;
+  padding-left: 22px;
+}
+
+.markdown li {
+  margin-bottom: 4px;
+}
+
+.markdown code {
+  font-size: 0.85em;
+}
+
+.markdown-table {
+  overflow-x: auto;
+  margin-bottom: 8px;
+}
+
+.markdown table {
+  border-collapse: collapse;
+}
+
+.markdown th,
+.markdown td {
+  padding: 4px 10px 4px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: normal;
+}
+
+.report-old + .report-old {
+  border-top: 1px solid var(--border);
+}
+
+.report-old summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+
+.card h2.card-label {
+  margin-top: 0;
 }

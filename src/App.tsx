@@ -17,6 +17,7 @@ import Prices from './pages/Prices'
 import ProductPrice from './pages/ProductPrice'
 import QuickAdd from './pages/QuickAdd'
 import Receipts from './pages/Receipts'
+import Reports from './pages/Reports'
 import Savings from './pages/Savings'
 import Settings from './pages/Settings'
 import StoreDetail from './pages/StoreDetail'
@@ -59,6 +60,7 @@ function AppRoutes() {
         <Route path="tuoteryhmat" element={<Categories />} />
         <Route path="tiliote" element={<BankMonth />} />
         <Route path="tiliote/tuonti" element={<BankImport />} />
+        <Route path="raportit" element={<Reports />} />
         <Route path="asetukset" element={<Settings />} />
         <Route path="*" element={<Placeholder title="Sivua ei löytynyt" text="Valitse sivu valikosta." />} />
       </Route>

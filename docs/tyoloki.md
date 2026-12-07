@@ -2,6 +2,15 @@
 
 Lyhyesti, mitä on tehty ja miksi. Uusin ylimpänä. Koko suunnitelma: [mcp-suunnitelma.md](mcp-suunnitelma.md).
 
+## 7.12.2026 – Vaihe 6: raporttisivu (haara `feature/raporttisivu`)
+
+- Uusi sivu **Viikkoraportit** valikossa: uusin raportti auki, aiemmat avattavina.
+- Raportin markdown näytetään omalla pienellä jäsentimellä ilman HTML:n tai linkkien tulkintaa,
+  koska tekstin kirjoittaa tekoäly ulkopuolisen datan (saajien nimet) pohjalta.
+- Puhelimen valikkoa tiivistettiin, jotta 14 kohtaa mahtuvat ilman vieritystä.
+- Testattu: 262 testiä, lint, build; selaimessa keksityillä raporteilla 390×844.
+- Seuraavaksi vaiheesta 6: README ja kaavio.
+
 ## 3.12.2026 – Käyttöönotto omilla tiedoilla (haara `feature/mcp-tuotanto`)
 
 - MCP-palvelin käyttää tuotantoa vain, kun `.env.tuotanto.local` sisältää `SALLI_TUOTANTO=kylla`;
