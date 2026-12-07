@@ -2,6 +2,15 @@
 
 Lyhyesti, mitä on tehty ja miksi. Uusin ylimpänä. Koko suunnitelma: [mcp-suunnitelma.md](mcp-suunnitelma.md).
 
+## 7.12.2026 – Vaihe 6: README ja kaavio (haara `docs/readme-ja-kaavio`)
+
+- README esittelee kokonaisuuden: rakennekaavio (Mermaid), agenttien tehtävät, rajaukset,
+  mittaustulokset ja kehittäjän ohje.
+- Tarkistettu: linkitetyt tiedostot ja komennot ovat olemassa. Node-vaatimus on 22.18, koska
+  `seed:dev` ja `evaluate` ajavat TypeScriptiä suoraan.
+- Ei tarkistettu: kaaviota ei ole vielä nähty renderöitynä; katsotaan GitHubissa.
+- Ennen repon julkaisemista git-historia pitää tarkistaa.
+
 ## 7.12.2026 – Vaihe 6: raporttisivu (haara `feature/raporttisivu`)
 
 - Uusi sivu **Viikkoraportit** valikossa: uusin raportti auki, aiemmat avattavina.
@@ -89,6 +98,5 @@ Lyhyesti, mitä on tehty ja miksi. Uusin ylimpänä. Koko suunnitelma: [mcp-suun
 
 ## Seuraavaksi
 
-| Vaihe | Sisältö |
-|---|---|
-| 6 | raporttisivu, README ja kaavio |
+Suunnitelman vaiheet 1–6 on tehty. Avoinna: päätös maanantaiajastuksesta omilla tiedoilla ja
+repon julkaiseminen historian tarkistuksen jälkeen.
