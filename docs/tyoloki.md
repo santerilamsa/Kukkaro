@@ -2,6 +2,11 @@
 
 Lyhyesti, mitä on tehty ja miksi. Uusin ylimpänä. Koko suunnitelma: [mcp-suunnitelma.md](mcp-suunnitelma.md).
 
+## 8.12.2026 – README:hen kuvat ja teknologiataulukko (haara `docs/readme-kuvat`)
+
+- Kolme kuvakaappausta keksityllä datalla (`docs/kuvat/`) ja teknologiapino taulukkona.
+- Kaavio jätettiin pois, jotta README pysyy yksinkertaisena.
+
 ## 8.12.2026 – README lyhyemmäksi (haara `docs/siisti-readme`)
 
 - README tiivistettiin portfoliota varten; käyttöohje siirrettiin tiedostoon
