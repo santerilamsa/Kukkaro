@@ -2,6 +2,13 @@
 
 Lyhyesti, mitä on tehty ja miksi. Uusin ylimpänä. Koko suunnitelma: [mcp-suunnitelma.md](mcp-suunnitelma.md).
 
+## 8.12.2026 – README lyhyemmäksi (haara `docs/siisti-readme`)
+
+- README tiivistettiin portfoliota varten; käyttöohje siirrettiin tiedostoon
+  [kayttoohje.md](kayttoohje.md).
+- Julkaisua varten tarkistettiin git-historia hakukuvioilla: avaimia, salasanoja, `.env`-tiedostoja
+  tai kuvia ja tiliotteita ei löytynyt.
+
 ## 7.12.2026 – Vaihe 6: README ja kaavio (haara `docs/readme-ja-kaavio`)
 
 - README esittelee kokonaisuuden: rakennekaavio (Mermaid), agenttien tehtävät, rajaukset,
