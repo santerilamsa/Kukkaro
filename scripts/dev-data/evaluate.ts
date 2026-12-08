@@ -2,10 +2,10 @@
  * Mittaa viimeisimmän agenttiajon tuloksen kehityskannasta.
  *
  *   npm run evaluate              näyttää tuloksen
- *   npm run evaluate -- --save    lisää tulosrivin tiedostoon docs/arviointi.md
+ *   npm run evaluate -- --save    lisää tulosrivin tiedostoon muistiinpanot/arviointi.md
  */
 
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 import { generateTransactions } from './generate.ts'
 import { score, tableRow } from './score.ts'
@@ -60,8 +60,10 @@ async function main() {
       return
     }
     const date = new Date().toISOString().slice(0, 10)
-    appendFileSync(new URL('../../docs/arviointi.md', import.meta.url), `${tableRow(date, result)}\n`)
-    console.log('Tulosrivi lisätty tiedostoon docs/arviointi.md.')
+    // Kansio on vain omalla koneella (ei versionhallinnassa)
+    mkdirSync(new URL('../../muistiinpanot/', import.meta.url), { recursive: true })
+    appendFileSync(new URL('../../muistiinpanot/arviointi.md', import.meta.url), `${tableRow(date, result)}\n`)
+    console.log('Tulosrivi lisätty tiedostoon muistiinpanot/arviointi.md.')
   }
 }
 

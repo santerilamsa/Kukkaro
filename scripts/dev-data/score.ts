@@ -69,7 +69,7 @@ export function score(truth: readonly DevTransaction[], rows: readonly SavedRow[
   return result
 }
 
-/** Yksi rivi tiedoston docs/arviointi.md tulostaulukkoon */
+/** Yksi rivi tiedoston muistiinpanot/arviointi.md tulostaulukkoon */
 export function tableRow(date: string, s: Score) {
   const anomalies = s.anomalies ? `${s.anomalies.found}/${s.anomalies.expected}` : '–'
   const verdict = s.passed ? 'läpi' : 'ei läpi'
