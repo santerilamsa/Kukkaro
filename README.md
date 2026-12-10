@@ -32,3 +32,4 @@ Kuvien tiedot ovat keksittyjä.
 | Agentit | oma MCP-palvelin, Claude Code |
 | Testit | Vitest, Playwright |
 | CI ja julkaisu | GitHub Actions, Vercel |
+

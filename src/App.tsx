@@ -32,7 +32,8 @@ function AppRoutes() {
         <div className="card auth-card">
           <h1>Supabasea ei ole määritetty</h1>
           <p>
-            Kopioi <code>.env.example</code> tiedostoksi <code>.env</code> ja täytä projektin tiedot.
+            Lisää tiedostoon <code>.env</code> muuttujat <code>VITE_SUPABASE_URL</code> ja{' '}
+            <code>VITE_SUPABASE_ANON_KEY</code>.
           </p>
         </div>
       </div>
