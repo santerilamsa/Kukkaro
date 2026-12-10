@@ -32,17 +32,3 @@ Kuvien tiedot ovat keksittyjä.
 | Agentit | oma MCP-palvelin, Claude Code |
 | Testit | Vitest, Playwright |
 | CI ja julkaisu | GitHub Actions, Vercel |
-
-## Käynnistys
-
-Tarvitset Node.js 22.18:n tai uudemman ja Supabase-projektin, johon on ajettu
-`supabase/migrations/`-kansion tiedostot. Kopioi `.env.example` tiedostoksi `.env`, täytä
-projektin tiedot ja aja:
-
-```powershell
-npm install
-```
-
-```powershell
-npm run dev
-```
