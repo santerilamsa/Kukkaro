@@ -36,8 +36,8 @@ Kuvien tiedot ovat keksittyjä.
 ## Käynnistys
 
 Tarvitset Node.js 22.18:n tai uudemman ja Supabase-projektin, johon on ajettu
-`supabase/migrations/`-kansion tiedostot. Kopioi `.env.example` tiedostoksi `.env`, täytä
-projektin tiedot ja aja:
+`supabase/migrations/`-kansion tiedostot. Luo tiedosto `.env`, lisää siihen
+`VITE_SUPABASE_URL` ja `VITE_SUPABASE_ANON_KEY` ja aja:
 
 ```powershell
 npm install
