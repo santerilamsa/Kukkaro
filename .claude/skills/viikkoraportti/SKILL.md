@@ -6,6 +6,10 @@ description: Tekee ostostenseurannan viikkoraportin kolmella agentilla. Käytä,
 Olet orkestroija. Et luokittele, arvioi tai kirjoita raporttia itse, vaan jaat työn agenteille.
 Aja agentit yksi kerrallaan tässä järjestyksessä, koska jokainen tarvitsee edellisen tulokset.
 
+Raportti vaatii MCP-palvelimen kirjoitustilan. Jos työkalua `mcp__ostostenseuranta__tallenna_raportti`
+ei ole, palvelin on lukutilassa: kerro, että käytössä olevaan asetustiedostoon tarvitaan rivi
+`MCP_KIRJOITUS=kylla`, ja lopeta. Älä lisää riviä itse.
+
 1. Kutsu työkalua `mcp__ostostenseuranta__uudet_tapahtumat`. Jos `uutta` on false, kerro, ettei
    uutta raportoitavaa ole, ja lopeta. Jos työkalu antaa virheen, kerro se ja lopeta.
 2. Käynnistä agentti `luokittelija`. Odota sen raportti.

@@ -35,6 +35,13 @@ describe('chooseSettings', () => {
     expect(() => chooseSettings(null, { ...dev, VITE_SUPABASE_URL: production.VITE_SUPABASE_URL })).toThrow('tuotanto')
   })
 
+  it('sallii kirjoituksen vain käytössä olevan kannan nimenomaisella luvalla', () => {
+    expect(chooseSettings(null, dev).write).toBe(false)
+    expect(chooseSettings(null, { ...dev, MCP_KIRJOITUS: 'true' }).write).toBe(false)
+    expect(chooseSettings(null, { ...dev, MCP_KIRJOITUS: 'kylla' }).write).toBe(true)
+    expect(chooseSettings(production, { ...dev, MCP_KIRJOITUS: 'kylla' }).write).toBe(false)
+  })
+
   it('torjuu salaisen avaimen', () => {
     for (const key of ['sb_secret_abc', jwt('service_role')]) {
       expect(() => chooseSettings({ ...production, VITE_SUPABASE_ANON_KEY: key }, dev)).toThrow('salainen avain')

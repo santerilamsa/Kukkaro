@@ -6,11 +6,11 @@ import { memoryReports, memoryStore, testData } from './testData'
 
 const RUN = '11111111-1111-4111-8111-111111111111'
 
-async function connect(load?: LoadBankData) {
+async function connect({ load, write = true }: { load?: LoadBankData; write?: boolean } = {}) {
   const data = testData()
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 'testi', version: '1.0.0' })
-  const deps = { load: load ?? (async () => data), store: memoryStore(data), reports: memoryReports(), runId: RUN }
+  const deps = { load: load ?? (async () => data), store: memoryStore(data), reports: memoryReports(), runId: RUN, write }
   await createServer(deps).connect(serverTransport)
   await client.connect(clientTransport)
   return client
@@ -23,6 +23,33 @@ describe('MCP-palvelin', () => {
     const { tools } = await (await connect()).listTools()
     const tool = tools.find((t) => t.name === 'hae_tapahtumat')
     expect(tool?.annotations?.readOnlyHint).toBe(true)
+  })
+
+  it('tarjoaa lukutilassa vain lukevat työkalut', async () => {
+    const client = await connect({ write: false })
+    const { tools } = await client.listTools()
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      'etsi_poikkeamat',
+      'hae_agentin_ajot',
+      'hae_tapahtumat',
+      'hae_toistuvat_maksut',
+      'hae_viimeisin_raportti',
+      'kuukausiyhteenveto',
+      'uudet_tapahtumat',
+    ])
+    expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true)
+  })
+
+  it('ei suorita kirjoittavaa työkalua lukutilassa', async () => {
+    const client = await connect({ write: false })
+    const args = { tapahtuma_id: '2', kategoria: 'Ruoka' }
+    const rejected = await client.callTool({ name: 'paivita_kategoria', arguments: args }).then(
+      (result) => result.isError === true,
+      () => true,
+    )
+    expect(rejected).toBe(true)
+    const result = await client.callTool({ name: 'hae_tapahtumat', arguments: { luokittelematon: true } })
+    expect(JSON.parse(text(result)).loytyi).toBe(1)
   })
 
   it('palauttaa tapahtumat JSON-tekstinä', async () => {
@@ -74,7 +101,7 @@ describe('MCP-palvelin', () => {
   })
 
   it('kertoo tiedonhaun virheen vastauksessa', async () => {
-    const client = await connect(() => Promise.reject(new Error('Kirjautuminen epäonnistui')))
+    const client = await connect({ load: () => Promise.reject(new Error('Kirjautuminen epäonnistui')) })
     const result = await client.callTool({ name: 'hae_tapahtumat', arguments: {} })
     expect(result.isError).toBe(true)
     expect(text(result)).toContain('Kirjautuminen')

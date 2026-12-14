@@ -23,9 +23,10 @@ async function respond(run: () => Promise<unknown>) {
 }
 
 /** Tiedonhaku annetaan parametrina, jotta palvelinta voi testata ilman tietokantaa */
-export type ServerDeps = { load: LoadBankData; store: AgentStore; reports: ReportStore; runId: string }
+export type ServerDeps = { load: LoadBankData; store: AgentStore; reports: ReportStore; runId: string; write?: boolean }
 
-export function createServer({ load, store, reports, runId }: ServerDeps) {
+/** Oletuksena vain luku: kirjoittavia työkaluja ei rekisteröidä, joten malli ei näe niitä */
+export function createServer({ load, store, reports, runId, write = false }: ServerDeps) {
   const server = new McpServer({ name: 'ostostenseuranta', version: '0.1.0' })
 
   server.registerTool(
@@ -66,39 +67,12 @@ export function createServer({ load, store, reports, runId }: ServerDeps) {
   )
 
   server.registerTool(
-    'paivita_kategoria',
-    {
-      description:
-        'Asettaa kategorian YHDELLE luokittelemattomalle tapahtumalle. Käytä vain, kun olet varma. ' +
-        'Jo luokiteltuja ei voi muuttaa. Muutos merkitään agentin tekemäksi ja sen voi perua.',
-      inputSchema: z.object({
-        tapahtuma_id: z.string().describe('Tapahtuman id työkalusta hae_tapahtumat'),
-        kategoria: z.string().describe('Olemassa olevan menokategorian nimi'),
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false },
-    },
-    (args) => respond(async () => paivitaKategoria(await load(), store, runId, args)),
-  )
-
-  server.registerTool(
     'hae_agentin_ajot',
     {
       description: 'Listaa ajot, joiden tekemiä luokitteluja on yhä voimassa, uusin ensin.',
       annotations: { readOnlyHint: true },
     },
     () => respond(() => store.runs()),
-  )
-
-  server.registerTool(
-    'peru_ajon_muutokset',
-    {
-      description:
-        'Peruu yhden ajon tekemät luokittelut. Käytä vain käyttäjän nimenomaisesta pyynnöstä. ' +
-        'Käyttäjän myöhemmin korjaamiin tapahtumiin ei kosketa.',
-      inputSchema: z.object({ ajo_id: z.uuid().describe('Ajon tunniste työkalusta hae_agentin_ajot') }),
-      annotations: { readOnlyHint: false, destructiveHint: true },
-    },
-    ({ ajo_id }) => respond(async () => ({ ajo_id, peruttu: await store.revert(ajo_id) })),
   )
 
   server.registerTool(
@@ -132,23 +106,52 @@ export function createServer({ load, store, reports, runId }: ServerDeps) {
   )
 
   server.registerTool(
-    'tallenna_raportti',
-    {
-      description: 'Tallentaa valmiin viikkoraportin. Sama tiliote voidaan raportoida vain kerran.',
-      inputSchema: z.object({
-        viimeisin_tuonti: z.string().describe('Kenttä "viimeisin_tuonti" työkalusta uudet_tapahtumat'),
-        teksti: z.string().min(1).max(20000).describe('Raportti suomeksi markdown-muodossa'),
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false },
-    },
-    (args) => respond(async () => tallennaRaportti(await load(), reports, args)),
-  )
-
-  server.registerTool(
     'hae_viimeisin_raportti',
     { description: 'Viimeksi tallennettu viikkoraportti, tai null.', annotations: { readOnlyHint: true } },
     () => respond(() => reports.latest()),
   )
+
+  if (write) {
+    server.registerTool(
+      'paivita_kategoria',
+      {
+        description:
+          'Asettaa kategorian YHDELLE luokittelemattomalle tapahtumalle. Käytä vain, kun olet varma. ' +
+          'Jo luokiteltuja ei voi muuttaa. Muutos merkitään agentin tekemäksi ja sen voi perua.',
+        inputSchema: z.object({
+          tapahtuma_id: z.string().describe('Tapahtuman id työkalusta hae_tapahtumat'),
+          kategoria: z.string().describe('Olemassa olevan menokategorian nimi'),
+        }),
+        annotations: { readOnlyHint: false, destructiveHint: false },
+      },
+      (args) => respond(async () => paivitaKategoria(await load(), store, runId, args)),
+    )
+
+    server.registerTool(
+      'peru_ajon_muutokset',
+      {
+        description:
+          'Peruu yhden ajon tekemät luokittelut. Käytä vain käyttäjän nimenomaisesta pyynnöstä. ' +
+          'Käyttäjän myöhemmin korjaamiin tapahtumiin ei kosketa.',
+        inputSchema: z.object({ ajo_id: z.uuid().describe('Ajon tunniste työkalusta hae_agentin_ajot') }),
+        annotations: { readOnlyHint: false, destructiveHint: true },
+      },
+      ({ ajo_id }) => respond(async () => ({ ajo_id, peruttu: await store.revert(ajo_id) })),
+    )
+
+    server.registerTool(
+      'tallenna_raportti',
+      {
+        description: 'Tallentaa valmiin viikkoraportin. Sama tiliote voidaan raportoida vain kerran.',
+        inputSchema: z.object({
+          viimeisin_tuonti: z.string().describe('Kenttä "viimeisin_tuonti" työkalusta uudet_tapahtumat'),
+          teksti: z.string().min(1).max(20000).describe('Raportti suomeksi markdown-muodossa'),
+        }),
+        annotations: { readOnlyHint: false, destructiveHint: false },
+      },
+      (args) => respond(async () => tallennaRaportti(await load(), reports, args)),
+    )
+  }
 
   return server
 }

@@ -17,20 +17,20 @@ function envFile(name: string): Env | null {
   return existsSync(path) ? parseEnv(readFileSync(path, 'utf8')) : null
 }
 
-function connect(): ReturnType<typeof connectBank> {
+function connect(): ReturnType<typeof connectBank> & { write: boolean } {
   try {
     const settings = chooseSettings(envFile('.env.tuotanto.local'), envFile('.env.devkanta.local'))
-    console.error(`Ostostenseuranta: käytössä ${settings.target}`)
-    return connectBank(settings)
+    console.error(`Ostostenseuranta: käytössä ${settings.target}, ${settings.write ? 'kirjoitustila' : 'vain luku'}`)
+    return { ...connectBank(settings), write: settings.write }
   } catch (error) {
     // Palvelin käynnistyy silti, jotta syy näkyy työkalun vastauksessa
     console.error(error)
     const fail = () => Promise.reject(error)
-    return { load: fail, store: { categorize: fail, revert: fail, runs: fail }, reports: { latest: fail, save: fail } }
+    return { write: false, load: fail, store: { categorize: fail, revert: fail, runs: fail }, reports: { latest: fail, save: fail } }
   }
 }
 
-const { load, store, reports } = connect()
+const { load, store, reports, write } = connect()
 // Yksi tunniste koko palvelinprosessille: saman session muutokset voi perua yhdellä kertaa
 const runId = randomUUID()
-serveStdio(() => createServer({ load, store, reports, runId }))
+serveStdio(() => createServer({ load, store, reports, runId, write }))

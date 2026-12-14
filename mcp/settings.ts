@@ -8,6 +8,8 @@ export type Settings = {
   key: string
   email: string
   password: string
+  /** Kirjoittavat työkalut ovat käytössä vain nimenomaisella luvalla */
+  write: boolean
 }
 
 /** service_role- ja secret-avaimet ohittaisivat rivitason suojauksen */
@@ -23,6 +25,7 @@ function isSecretKey(key: string): boolean {
 }
 
 function read(env: Env, file: string, prefix: 'DEV' | 'TUOTANTO'): Omit<Settings, 'target' | 'url'> {
+  // Lupa luetaan käytössä olevan kannan tiedostosta, joten kehityskannan lupa ei koske tuotantoa
   const key = env.VITE_SUPABASE_ANON_KEY
   const email = env[`${prefix}_EMAIL`]
   const password = env[`${prefix}_PASSWORD`]
@@ -30,7 +33,7 @@ function read(env: Env, file: string, prefix: 'DEV' | 'TUOTANTO'): Omit<Settings
     throw new Error(`Tiedostosta ${file} puuttuu avain, ${prefix}_EMAIL tai ${prefix}_PASSWORD.`)
   }
   if (isSecretKey(key)) throw new Error(`Tiedostossa ${file} on salainen avain. Käytä julkista anon-avainta.`)
-  return { key, email, password }
+  return { key, email, password, write: env.MCP_KIRJOITUS === 'kylla' }
 }
 
 /**
