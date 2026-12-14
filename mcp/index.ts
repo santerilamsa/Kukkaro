@@ -21,7 +21,11 @@ function envFile(name: string): Env | null {
 function connect(): ReturnType<typeof connectBank> & { write: boolean } {
   try {
     const settings = chooseSettings(envFile('.env.tuotanto.local'), envFile('.env.devkanta.local'))
-    console.error(`Ostostenseuranta: käytössä ${settings.target}, ${settings.write ? 'kirjoitustila' : 'vain luku'}`)
+    const tila = settings.write ? 'kirjoitustila' : settings.reader ? 'vain luku (lukijatili)' : 'vain luku'
+    console.error(`Ostostenseuranta: käytössä ${settings.target}, ${tila}`)
+    if (!settings.write && !settings.reader) {
+      console.error('Tietokanta ei rajaa tätä tiliä. Lisää LUKIJA_EMAIL ja LUKIJA_PASSWORD, ks. migraatio mcp_reader.')
+    }
     return { ...connectBank(settings), write: settings.write }
   } catch (error) {
     // Palvelin käynnistyy silti, jotta syy näkyy työkalun vastauksessa

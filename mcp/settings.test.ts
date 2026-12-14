@@ -42,6 +42,20 @@ describe('chooseSettings', () => {
     expect(chooseSettings(production, { ...dev, MCP_KIRJOITUS: 'kylla' }).write).toBe(false)
   })
 
+  it('käyttää lukutilassa lukijatiliä, eikä omaa salasanaa tarvita', () => {
+    const reader = { ...dev, DEV_EMAIL: undefined, DEV_PASSWORD: undefined, LUKIJA_EMAIL: 'lukija@example.test', LUKIJA_PASSWORD: 'lukija-testi' }
+    expect(chooseSettings(null, reader)).toMatchObject({ email: 'lukija@example.test', reader: true, write: false })
+  })
+
+  it('käyttää kirjoitustilassa omaa tiliä', () => {
+    const env = { ...dev, MCP_KIRJOITUS: 'kylla', LUKIJA_EMAIL: 'lukija@example.test', LUKIJA_PASSWORD: 'lukija-testi' }
+    expect(chooseSettings(null, env)).toMatchObject({ email: 'dev@example.test', reader: false })
+  })
+
+  it('ei palaa hiljaa omalle tilille, jos lukijan asetus on puolikas', () => {
+    expect(() => chooseSettings(null, { ...dev, LUKIJA_EMAIL: 'lukija@example.test' })).toThrow('LUKIJA_PASSWORD')
+  })
+
   it('torjuu salaisen avaimen', () => {
     for (const key of ['sb_secret_abc', jwt('service_role')]) {
       expect(() => chooseSettings({ ...production, VITE_SUPABASE_ANON_KEY: key }, dev)).toThrow('salainen avain')

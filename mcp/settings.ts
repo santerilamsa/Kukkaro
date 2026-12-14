@@ -10,6 +10,8 @@ export type Settings = {
   password: string
   /** Kirjoittavat työkalut ovat käytössä vain nimenomaisella luvalla */
   write: boolean
+  /** true = sähköposti on lukijatili, jolla tietokanta sallii vain lukemisen */
+  reader: boolean
 }
 
 /** service_role- ja secret-avaimet ohittaisivat rivitason suojauksen */
@@ -27,13 +29,17 @@ function isSecretKey(key: string): boolean {
 function read(env: Env, file: string, prefix: 'DEV' | 'TUOTANTO'): Omit<Settings, 'target' | 'url'> {
   // Lupa luetaan käytössä olevan kannan tiedostosta, joten kehityskannan lupa ei koske tuotantoa
   const key = env.VITE_SUPABASE_ANON_KEY
-  const email = env[`${prefix}_EMAIL`]
-  const password = env[`${prefix}_PASSWORD`]
+  const write = env.MCP_KIRJOITUS === 'kylla'
+  // Lukutilassa käytetään lukijatiliä, jos se on annettu. Puolikas asetus on virhe, ei paluu omalle tilille.
+  const reader = !write && Boolean(env.LUKIJA_EMAIL || env.LUKIJA_PASSWORD)
+  const account = reader ? 'LUKIJA' : prefix
+  const email = env[`${account}_EMAIL`]
+  const password = env[`${account}_PASSWORD`]
   if (!key || key === 'xxxx' || !email || !password) {
-    throw new Error(`Tiedostosta ${file} puuttuu avain, ${prefix}_EMAIL tai ${prefix}_PASSWORD.`)
+    throw new Error(`Tiedostosta ${file} puuttuu avain, ${account}_EMAIL tai ${account}_PASSWORD.`)
   }
   if (isSecretKey(key)) throw new Error(`Tiedostossa ${file} on salainen avain. Käytä julkista anon-avainta.`)
-  return { key, email, password, write: env.MCP_KIRJOITUS === 'kylla' }
+  return { key, email, password, write, reader }
 }
 
 /**

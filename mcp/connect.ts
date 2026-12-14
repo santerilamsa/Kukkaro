@@ -9,7 +9,7 @@ import type { Settings } from './settings'
  * Kirjautuu tavallisena käyttäjänä, joten rivitason suojaus rajaa näkyvyyden.
  * Kannan valinta ja sen tarkistukset: settings.ts.
  */
-export function connectBank({ url, key, email, password }: Omit<Settings, 'write'>): { load: LoadBankData; store: AgentStore; reports: ReportStore } {
+export function connectBank({ url, key, email, password }: Pick<Settings, 'url' | 'key' | 'email' | 'password'>): { load: LoadBankData; store: AgentStore; reports: ReportStore } {
   const supabase = createClient(url, key, { auth: { persistSession: false } })
 
   const client = async () => {
