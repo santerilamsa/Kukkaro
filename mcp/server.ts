@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/server'
 import * as z from 'zod/v4'
 import type { AgentStore } from './agentStore'
 import type { LoadBankData } from './data'
+import { describeError } from './errors'
 import type { ReportStore } from './reportStore'
 import { haeTapahtumat, OLETUSRAJA } from './tools/haeTapahtumat'
 import { kuukausiyhteenveto } from './tools/kuukausiyhteenveto'
@@ -17,7 +18,7 @@ async function respond(run: () => Promise<unknown>) {
   try {
     return { content: [{ type: 'text' as const, text: JSON.stringify(await run()) }] }
   } catch (error) {
-    const text = error instanceof Error ? error.message : String(error)
+    const text = JSON.stringify(describeError(error))
     return { content: [{ type: 'text' as const, text }], isError: true }
   }
 }

@@ -1,6 +1,7 @@
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { LoadBankData } from './data'
+import { ToolError } from './errors'
 import { createServer } from './server'
 import { memoryReports, memoryStore, testData } from './testData'
 
@@ -100,10 +101,34 @@ describe('MCP-palvelin', () => {
     expect(result.isError).toBe(true)
   })
 
-  it('kertoo tiedonhaun virheen vastauksessa', async () => {
-    const client = await connect({ load: () => Promise.reject(new Error('Kirjautuminen epäonnistui')) })
+  const fail = async (error: Error) => {
+    const client = await connect({ load: () => Promise.reject(error) })
     const result = await client.callTool({ name: 'hae_tapahtumat', arguments: {} })
     expect(result.isError).toBe(true)
-    expect(text(result)).toContain('Kirjautuminen')
+    return JSON.parse(text(result))
+  }
+
+  it('ei näytä mallille tietokannan virhetekstiä, vaan kirjaa sen lokiin', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const error = new Error('permission denied for table bank_transactions')
+    const answer = await fail(error)
+    expect(answer).toMatchObject({ virhe: 'tietokanta', viesti: 'Tietokantahaku epäonnistui.' })
+    expect(JSON.stringify(answer)).not.toContain('bank_transactions')
+    expect(log).toHaveBeenCalledWith(error)
+    log.mockRestore()
+  })
+
+  it('kertoo oman virheen luokan, viestin ja ohjeen', async () => {
+    const answer = await fail(new ToolError('kirjautuminen', 'Kirjautuminen epäonnistui.'))
+    expect(answer).toMatchObject({ virhe: 'kirjautuminen', viesti: 'Kirjautuminen epäonnistui.' })
+    expect(answer.ohje).toContain('salasana')
+  })
+
+  it('merkitsee työkalun syötevirheen syötteen virheeksi', async () => {
+    const client = await connect()
+    const result = await client.callTool({ name: 'hae_tapahtumat', arguments: { kategoria: 'Olematon' } })
+    const answer = JSON.parse(text(result))
+    expect(answer.virhe).toBe('syote')
+    expect(answer.viesti).toContain('Vaihtoehdot')
   })
 })

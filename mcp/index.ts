@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { connectBank } from './connect'
+import { ToolError } from './errors'
 import { createServer } from './server'
 import { chooseSettings, type Env } from './settings'
 
@@ -25,7 +26,8 @@ function connect(): ReturnType<typeof connectBank> & { write: boolean } {
   } catch (error) {
     // Palvelin käynnistyy silti, jotta syy näkyy työkalun vastauksessa
     console.error(error)
-    const fail = () => Promise.reject(error)
+    // Asetusvirheiden viestit ovat omia (settings.ts), eikä niissä ole salaisuuksia
+    const fail = () => Promise.reject(new ToolError('asetukset', error instanceof Error ? error.message : String(error)))
     return { write: false, load: fail, store: { categorize: fail, revert: fail, runs: fail }, reports: { latest: fail, save: fail } }
   }
 }

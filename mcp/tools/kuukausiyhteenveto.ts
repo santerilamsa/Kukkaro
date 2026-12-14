@@ -1,10 +1,11 @@
 import { bankMonth, latestMonth } from '../../src/lib/bank/monthView'
 import type { BankData } from '../data'
+import { inputError } from '../errors'
 
 export function kuukausiyhteenveto({ transactions, categories }: BankData, args: { kuukausi?: string }) {
   // Jos kuukautta ei anneta, käytetään uusinta
   const kuukausi = args.kuukausi ?? latestMonth(transactions)
-  if (!kuukausi) throw new Error('Tapahtumia ei ole')
+  if (!kuukausi) throw inputError('Tapahtumia ei ole')
 
   // Valmis laskenta, sama jota sovellus käyttää
   const month = bankMonth(transactions, categories, kuukausi)

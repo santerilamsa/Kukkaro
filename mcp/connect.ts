@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { supabaseAgentStore, type AgentStore } from './agentStore'
 import { fetchBankData, type LoadBankData } from './data'
+import { ToolError } from './errors'
 import { supabaseReportStore, type ReportStore } from './reportStore'
 import type { Settings } from './settings'
 
@@ -15,7 +16,7 @@ export function connectBank({ url, key, email, password }: Omit<Settings, 'write
     const { data } = await supabase.auth.getSession()
     if (!data.session) {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) throw new Error(`Kirjautuminen epäonnistui: ${error.message}`)
+      if (error) throw new ToolError('kirjautuminen', 'Kirjautuminen epäonnistui.', { cause: error })
     }
     return supabase
   }
