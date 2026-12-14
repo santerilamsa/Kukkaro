@@ -78,7 +78,7 @@ describe('MCP-palvelin', () => {
 
     await call('paivita_kategoria', { tapahtuma_id: '2', kategoria: 'Ruoka' })
     expect((await call('hae_tapahtumat', { luokittelematon: true })).loytyi).toBe(0)
-    expect(await call('hae_agentin_ajot')).toMatchObject([{ ajo_id: RUN, muutoksia: 1 }])
+    expect(await call('hae_agentin_ajot')).toMatchObject({ ajot: [{ ajo_id: RUN, muutoksia: 1 }] })
     expect(await call('peru_ajon_muutokset', { ajo_id: RUN })).toEqual({ ajo_id: RUN, peruttu: 1 })
     expect((await call('hae_tapahtumat', { luokittelematon: true })).loytyi).toBe(1)
   })
@@ -99,6 +99,20 @@ describe('MCP-palvelin', () => {
     const client = await connect()
     const result = await client.callTool({ name: 'hae_tapahtumat', arguments: { alku: '1.11.2026' } })
     expect(result.isError).toBe(true)
+  })
+
+  it('hylkää mahdottoman päivän', async () => {
+    const client = await connect()
+    const result = await client.callTool({ name: 'hae_tapahtumat', arguments: { alku: '2026-02-31' } })
+    expect(result.isError).toBe(true)
+  })
+
+  it('hylkää tuntemattoman parametrin myös parametrittomassa työkalussa', async () => {
+    const client = await connect()
+    for (const name of ['hae_tapahtumat', 'hae_toistuvat_maksut']) {
+      const result = await client.callTool({ name, arguments: { kategorai: 'Ruoka' } })
+      expect(result.isError).toBe(true)
+    }
   })
 
   const fail = async (error: Error) => {
