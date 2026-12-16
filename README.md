@@ -1,6 +1,6 @@
 # Ostostenseuranta
 
-Sovellus, joka näyttää mihin rahat menevät. Kuitit luetaan kuvasta ja S-Pankin tiliotteet
+Sovellus, joka näyttää mihin rahat menevät. Kuitit luetaan kuvasta ja tiliotteet
 PDF:stä, ja tekoälyagentit tekevät tiliotteesta viikkoraportin.
 
 **Kokeile:** https://ostostenseuranta.vercel.app
