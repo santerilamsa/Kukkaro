@@ -1,4 +1,4 @@
-# Ostostenseuranta
+# Kukkaro
 
 Sovellus, joka näyttää mihin rahat menevät. Kuitit luetaan kuvasta ja tiliotteet
 PDF:stä, ja tekoälyagentit tekevät tiliotteesta viikkoraportin.

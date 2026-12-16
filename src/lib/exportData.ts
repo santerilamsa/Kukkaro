@@ -71,7 +71,7 @@ export async function exportJson(): Promise<number> {
     fetchBankBackup(),
   ])
   const backup = { exported_at: new Date().toISOString(), monthly_budget: budget, categories, receipts, ...bank }
-  download(`ostostenseuranta-varmuuskopio-${todayIso()}.json`, JSON.stringify(backup, null, 2), 'application/json')
+  download(`kukkaro-varmuuskopio-${todayIso()}.json`, JSON.stringify(backup, null, 2), 'application/json')
   return receipts.length
 }
 

@@ -76,7 +76,7 @@ export default function Login() {
         <p className="muted">
           {isReset
             ? 'Kirjoita tilisi sähköposti, niin lähetämme linkin uuden salasanan asettamiseen.'
-            : 'Ostostenseuranta – kuitit, menot ja säästöt.'}
+            : 'Kukkaro – kuitit, menot ja säästöt.'}
         </p>
 
         <label className="field">
