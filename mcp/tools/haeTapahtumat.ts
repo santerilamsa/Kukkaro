@@ -1,5 +1,6 @@
 import type { BankData } from '../data'
 import { present } from './format'
+import { inputError } from '../errors'
 
 export type HaeTapahtumatArgs = {
   alku?: string
@@ -14,15 +15,15 @@ export const OLETUSRAJA = 100
 /** Tilitapahtumat rajattuina, uusin ensin. Summat lasketaan täällä, ettei mallin tarvitse laskea. */
 export function haeTapahtumat({ transactions, categories }: BankData, args: HaeTapahtumatArgs) {
   const { alku, loppu, kategoria, luokittelematon, raja = OLETUSRAJA } = args
-  if (alku && loppu && alku > loppu) throw new Error('alku ei voi olla loppua myöhempi')
-  if (kategoria && luokittelematon) throw new Error('Anna joko kategoria tai luokittelematon, ei molempia')
+  if (alku && loppu && alku > loppu) throw inputError('alku ei voi olla loppua myöhempi')
+  if (kategoria && luokittelematon) throw inputError('Anna joko kategoria tai luokittelematon, ei molempia')
 
   let categoryId: string | undefined
   if (kategoria) {
     const wanted = kategoria.toLocaleLowerCase('fi')
     categoryId = categories.find((c) => c.name.toLocaleLowerCase('fi') === wanted)?.id
     if (!categoryId) {
-      throw new Error(`Tuntematon kategoria "${kategoria}". Vaihtoehdot: ${categories.map((c) => c.name).join(', ')}`)
+      throw inputError(`Tuntematon kategoria "${kategoria}". Vaihtoehdot: ${categories.map((c) => c.name).join(', ')}`)
     }
   }
 

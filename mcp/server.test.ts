@@ -1,16 +1,17 @@
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { LoadBankData } from './data'
+import { ToolError } from './errors'
 import { createServer } from './server'
 import { memoryReports, memoryStore, testData } from './testData'
 
 const RUN = '11111111-1111-4111-8111-111111111111'
 
-async function connect(load?: LoadBankData) {
+async function connect({ load, write = true }: { load?: LoadBankData; write?: boolean } = {}) {
   const data = testData()
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 'testi', version: '1.0.0' })
-  const deps = { load: load ?? (async () => data), store: memoryStore(data), reports: memoryReports(), runId: RUN }
+  const deps = { load: load ?? (async () => data), store: memoryStore(data), reports: memoryReports(), runId: RUN, write }
   await createServer(deps).connect(serverTransport)
   await client.connect(clientTransport)
   return client
@@ -23,6 +24,33 @@ describe('MCP-palvelin', () => {
     const { tools } = await (await connect()).listTools()
     const tool = tools.find((t) => t.name === 'hae_tapahtumat')
     expect(tool?.annotations?.readOnlyHint).toBe(true)
+  })
+
+  it('tarjoaa lukutilassa vain lukevat työkalut', async () => {
+    const client = await connect({ write: false })
+    const { tools } = await client.listTools()
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      'etsi_poikkeamat',
+      'hae_agentin_ajot',
+      'hae_tapahtumat',
+      'hae_toistuvat_maksut',
+      'hae_viimeisin_raportti',
+      'kuukausiyhteenveto',
+      'uudet_tapahtumat',
+    ])
+    expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true)
+  })
+
+  it('ei suorita kirjoittavaa työkalua lukutilassa', async () => {
+    const client = await connect({ write: false })
+    const args = { tapahtuma_id: '2', kategoria: 'Ruoka' }
+    const rejected = await client.callTool({ name: 'paivita_kategoria', arguments: args }).then(
+      (result) => result.isError === true,
+      () => true,
+    )
+    expect(rejected).toBe(true)
+    const result = await client.callTool({ name: 'hae_tapahtumat', arguments: { luokittelematon: true } })
+    expect(JSON.parse(text(result)).loytyi).toBe(1)
   })
 
   it('palauttaa tapahtumat JSON-tekstinä', async () => {
@@ -50,7 +78,7 @@ describe('MCP-palvelin', () => {
 
     await call('paivita_kategoria', { tapahtuma_id: '2', kategoria: 'Ruoka' })
     expect((await call('hae_tapahtumat', { luokittelematon: true })).loytyi).toBe(0)
-    expect(await call('hae_agentin_ajot')).toMatchObject([{ ajo_id: RUN, muutoksia: 1 }])
+    expect(await call('hae_agentin_ajot')).toMatchObject({ ajot: [{ ajo_id: RUN, muutoksia: 1 }] })
     expect(await call('peru_ajon_muutokset', { ajo_id: RUN })).toEqual({ ajo_id: RUN, peruttu: 1 })
     expect((await call('hae_tapahtumat', { luokittelematon: true })).loytyi).toBe(1)
   })
@@ -73,10 +101,48 @@ describe('MCP-palvelin', () => {
     expect(result.isError).toBe(true)
   })
 
-  it('kertoo tiedonhaun virheen vastauksessa', async () => {
-    const client = await connect(() => Promise.reject(new Error('Kirjautuminen epäonnistui')))
+  it('hylkää mahdottoman päivän', async () => {
+    const client = await connect()
+    const result = await client.callTool({ name: 'hae_tapahtumat', arguments: { alku: '2026-02-31' } })
+    expect(result.isError).toBe(true)
+  })
+
+  it('hylkää tuntemattoman parametrin myös parametrittomassa työkalussa', async () => {
+    const client = await connect()
+    for (const name of ['hae_tapahtumat', 'hae_toistuvat_maksut']) {
+      const result = await client.callTool({ name, arguments: { kategorai: 'Ruoka' } })
+      expect(result.isError).toBe(true)
+    }
+  })
+
+  const fail = async (error: Error) => {
+    const client = await connect({ load: () => Promise.reject(error) })
     const result = await client.callTool({ name: 'hae_tapahtumat', arguments: {} })
     expect(result.isError).toBe(true)
-    expect(text(result)).toContain('Kirjautuminen')
+    return JSON.parse(text(result))
+  }
+
+  it('ei näytä mallille tietokannan virhetekstiä, vaan kirjaa sen lokiin', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const error = new Error('permission denied for table bank_transactions')
+    const answer = await fail(error)
+    expect(answer).toMatchObject({ virhe: 'tietokanta', viesti: 'Tietokantahaku epäonnistui.' })
+    expect(JSON.stringify(answer)).not.toContain('bank_transactions')
+    expect(log).toHaveBeenCalledWith(error)
+    log.mockRestore()
+  })
+
+  it('kertoo oman virheen luokan, viestin ja ohjeen', async () => {
+    const answer = await fail(new ToolError('kirjautuminen', 'Kirjautuminen epäonnistui.'))
+    expect(answer).toMatchObject({ virhe: 'kirjautuminen', viesti: 'Kirjautuminen epäonnistui.' })
+    expect(answer.ohje).toContain('salasana')
+  })
+
+  it('merkitsee työkalun syötevirheen syötteen virheeksi', async () => {
+    const client = await connect()
+    const result = await client.callTool({ name: 'hae_tapahtumat', arguments: { kategoria: 'Olematon' } })
+    const answer = JSON.parse(text(result))
+    expect(answer.virhe).toBe('syote')
+    expect(answer.viesti).toContain('Vaihtoehdot')
   })
 })

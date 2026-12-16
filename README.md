@@ -20,6 +20,37 @@ Kuvien tiedot ovat keksittyjä.
 - Tiliotteen tuonti, luokittelu ja toistuvien maksujen tunnistus
 - Viikkoraportti: kolme agenttia (luokittelu, poikkeamat, raportti) oman MCP-palvelimen kautta
 
+## MCP-palvelin
+
+Oma MCP-palvelin ([mcp/](mcp/)) antaa tekoälyagentille rajatut työkalut tiliotetietoihin.
+Vapaata SQL:ää agentti ei voi ajaa.
+
+| Työkalu | Mitä tekee |
+|---|---|
+| `hae_tapahtumat` | tapahtumat päivien tai kategorian mukaan |
+| `kuukausiyhteenveto` | kuukauden menot ja tulot kategorioittain |
+| `hae_toistuvat_maksut` | tilaukset ja muut kuukausimaksut |
+| `uudet_tapahtumat` | edellisen raportin jälkeen tuodut tapahtumat |
+| `etsi_poikkeamat` | hinnanmuutokset, tuplaveloitukset ja isot kulut |
+| `hae_viimeisin_raportti` | viimeksi tallennettu viikkoraportti |
+| `hae_agentin_ajot` | agentin voimassa olevat luokittelut |
+| `paivita_kategoria` ✏️ | luokittelee yhden luokittelemattoman tapahtuman |
+| `peru_ajon_muutokset` ✏️ | peruu yhden ajon luokittelut |
+| `tallenna_raportti` ✏️ | tallentaa viikkoraportin |
+
+### Turvamalli
+
+- **Oletuksena vain luku.** Kirjoittavat työkalut (✏️) ovat olemassa vain, kun asetuksissa on
+  `MCP_KIRJOITUS=kylla`. Muuten agentti ei edes näe niitä.
+- **Lukuoikeus valvotaan tietokannassa.** Lukutilassa palvelimelle voi antaa erillisen lukijatilin,
+  jolle rivitason suojaus sallii omistajan tietoihin vain lukemisen
+  ([migraatio](supabase/migrations/20261214100000_mcp_reader.sql),
+  [testi](supabase/tests/mcp_reader_rls.sql)).
+- **Tiukat rajat.** Tuntemattomat parametrit ja mahdottomat päivät hylätään, ja listoilla on yläraja.
+- **Selkeät virheet.** Agentti saa virheen luokan ja toimintaohjeen. Tietokannan oma virheteksti
+  menee vain palvelimen lokiin.
+- **Vähemmän dataa mallille.** Palvelin ei hae tapahtumien viestikenttää lainkaan.
+
 ## Teknologiapino
 
 | Osa | Teknologia |

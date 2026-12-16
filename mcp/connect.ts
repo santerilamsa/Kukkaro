@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { supabaseAgentStore, type AgentStore } from './agentStore'
 import { fetchBankData, type LoadBankData } from './data'
+import { ToolError } from './errors'
 import { supabaseReportStore, type ReportStore } from './reportStore'
 import type { Settings } from './settings'
 
@@ -8,14 +9,14 @@ import type { Settings } from './settings'
  * Kirjautuu tavallisena käyttäjänä, joten rivitason suojaus rajaa näkyvyyden.
  * Kannan valinta ja sen tarkistukset: settings.ts.
  */
-export function connectBank({ url, key, email, password }: Settings): { load: LoadBankData; store: AgentStore; reports: ReportStore } {
+export function connectBank({ url, key, email, password }: Pick<Settings, 'url' | 'key' | 'email' | 'password'>): { load: LoadBankData; store: AgentStore; reports: ReportStore } {
   const supabase = createClient(url, key, { auth: { persistSession: false } })
 
   const client = async () => {
     const { data } = await supabase.auth.getSession()
     if (!data.session) {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) throw new Error(`Kirjautuminen epäonnistui: ${error.message}`)
+      if (error) throw new ToolError('kirjautuminen', 'Kirjautuminen epäonnistui.', { cause: error })
     }
     return supabase
   }
