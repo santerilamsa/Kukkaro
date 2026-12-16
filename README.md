@@ -3,7 +3,7 @@
 Sovellus, joka näyttää mihin rahat menevät. Kuitit luetaan kuvasta ja tiliotteet
 PDF:stä, ja tekoälyagentit tekevät tiliotteesta viikkoraportin.
 
-**Kokeile:** https://ostostenseuranta.vercel.app
+**Kokeile:** https://kukkaro.vercel.app/
 
 <p>
   <img src="docs/kuvat/etusivu.png" alt="Etusivu: kuukauden menot, säästöt ja budjetti" width="260">
