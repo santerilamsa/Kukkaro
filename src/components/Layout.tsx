@@ -119,7 +119,7 @@ export default function Layout() {
         >
           <Menu size={22} />
         </button>
-        <span className="topbar-title">{current || 'Ostostenseuranta'}</span>
+        <span className="topbar-title">{current || 'Kukkaro'}</span>
       </header>
 
       <div
@@ -134,7 +134,7 @@ export default function Layout() {
             <ReceiptText size={22} />
           </div>
           <div>
-            <div className="brand-name">Ostostenseuranta</div>
+            <div className="brand-name">Kukkaro</div>
             <div className="brand-sub">Kuitit, menot ja säästöt</div>
           </div>
           <button

@@ -1,4 +1,4 @@
-# Ostostenseuranta
+# Kukkaro
 
 Menojen seuranta: kuitit kuvasta, tiliote PDF:stä ja agenttien tekemä viikkoraportti.
 React 19, TypeScript, Vite, Supabase. Julkaisu Vercelissä `main`-haarasta.
