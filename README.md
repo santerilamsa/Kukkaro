@@ -22,7 +22,7 @@ Kuvien tiedot ovat keksittyjä.
 
 ## MCP-palvelin
 
-Oma MCP-palvelin ([mcp/](mcp/)) antaa tekoälyagentille rajatut työkalut tiliotetietoihin.
+Oma MCP-palvelin ([mcp/](mcp/)) antaa tekoälyagentille rajatut työkalut tiliote-, kuitti- ja budjettitietoihin.
 Vapaata SQL:ää agentti ei voi ajaa.
 
 | Työkalu | Mitä tekee |
@@ -32,6 +32,8 @@ Vapaata SQL:ää agentti ei voi ajaa.
 | `hae_toistuvat_maksut` | tilaukset ja muut kuukausimaksut |
 | `uudet_tapahtumat` | edellisen raportin jälkeen tuodut tapahtumat |
 | `etsi_poikkeamat` | hinnanmuutokset, tuplaveloitukset ja isot kulut |
+| `hae_ostohistoria` | mitä kuittien mukaan ostetaan, kuinka usein ja millä hinnalla |
+| `hae_budjetti` | kuluvan kuun budjetti ja käytetty summa |
 | `hae_viimeisin_raportti` | viimeksi tallennettu viikkoraportti |
 | `hae_agentin_ajot` | agentin voimassa olevat luokittelut |
 | `paivita_kategoria` ✏️ | luokittelee yhden luokittelemattoman tapahtuman |
@@ -45,7 +47,9 @@ Vapaata SQL:ää agentti ei voi ajaa.
 - **Lukuoikeus valvotaan tietokannassa.** Lukutilassa palvelimelle voi antaa erillisen lukijatilin,
   jolle rivitason suojaus sallii omistajan tietoihin vain lukemisen
   ([migraatio](supabase/migrations/20261214100000_mcp_reader.sql),
-  [testi](supabase/tests/mcp_reader_rls.sql)).
+  [testi](supabase/tests/mcp_reader_rls.sql); kuiteille ja budjetille
+  [migraatio](supabase/migrations/20261216200000_mcp_reader_shopping.sql) ja
+  [testi](supabase/tests/mcp_reader_shopping_rls.sql)).
 - **Tiukat rajat.** Tuntemattomat parametrit ja mahdottomat päivät hylätään, ja listoilla on yläraja.
 - **Selkeät virheet.** Agentti saa virheen luokan ja toimintaohjeen. Tietokannan oma virheteksti
   menee vain palvelimen lokiin.

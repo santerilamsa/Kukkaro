@@ -1,6 +1,8 @@
 import type { AgentStore } from './agentStore'
 import type { BankData, Transaction } from './data'
 import type { Report, ReportStore } from './reportStore'
+import type { ShoppingData } from './shoppingData'
+import type { Receipt } from '../src/lib/receipts'
 
 const tx = (id: string, paidOn: string, amount: number, counterparty: string, categoryId: string | null): Transaction => ({
   id,
@@ -67,3 +69,34 @@ export function memoryReports(): ReportStore {
     save: async (report) => void saved.push({ ...report, luotu: '2026-12-07T08:00:00Z' }),
   }
 }
+
+const receipt = (date: string, items: [name: string, price: number, categoryId: string][]): Receipt => ({
+  id: date,
+  store: 'K-Market Esimerkki',
+  purchased_on: date,
+  total: items.reduce((sum, [, price]) => sum + price, 0),
+  source: 'manual',
+  kind: 'receipt',
+  receipt_items: items.map(([name, price, category_id]) => ({
+    name,
+    category_id,
+    quantity: 1,
+    price,
+    discount_amount: 0,
+    discount_percent: null,
+  })),
+})
+
+/** Keksityt kuitit ostohistorian ja budjetin testeihin */
+export const shoppingData = (): ShoppingData => ({
+  categories: [
+    { id: 'kala', name: 'Kala' },
+    { id: 'maito', name: 'Maitotuotteet' },
+  ],
+  budget: 300,
+  receipts: [
+    receipt('2026-12-14', [['Maito', 1.2, 'maito']]),
+    receipt('2026-12-07', [['Maito', 1.2, 'maito'], ['Lohifilee', 8, 'kala']]),
+    receipt('2026-11-30', [['Maito', 1.2, 'maito']]),
+  ],
+})
