@@ -1,7 +1,7 @@
 name: CI
 
-# Ajetaan jokaisesta pushista kaikissa haaroissa. pull_request-käynnistin ei riitä, koska
-# auto-pr.yml:n avaama pull request ei käynnistä muita workflow'ita.
+# Ajetaan jokaisesta pushista kaikissa haaroissa, joten tulos näkyy haaran pull requestissa
+# ilman erillistä pull_request-käynnistintä.
 on:
   push:
 
