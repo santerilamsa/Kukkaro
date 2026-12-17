@@ -2069,3 +2069,180 @@ html {
 .card h2.card-label {
   margin-top: 0;
 }
+
+/* ---------- Ateriasuunnitelmat ---------- */
+.plan-group {
+  margin: 24px 0 12px;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.plan-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.plan-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.plan-meta {
+  font-size: 0.85rem;
+}
+
+.plan-status {
+  flex: none;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.plan-status.is-draft {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+
+.plan-note {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.plan h3.card-label {
+  margin-top: 16px;
+}
+
+.plan-meals {
+  margin: 0;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+
+.plan-meals li {
+  margin-bottom: 6px;
+}
+
+.plan-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-items li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--border);
+}
+
+.plan-items li.is-checked .plan-item-name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.plan-item-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Koko rivi on napautettava kaupassa */
+.plan-check {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.plan-check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.plan-qty {
+  width: 72px;
+  padding: 8px;
+  font: inherit;
+  text-align: right;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.plan-qty:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.plan-qty[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.plan-unit {
+  min-width: 28px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.plan-price {
+  min-width: 64px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-remove {
+  padding: 6px 12px;
+}
+
+.plan-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 16px 0 8px;
+}
+
+.plan-summary div {
+  display: flex;
+  flex-direction: column;
+}
+
+.plan-summary dt {
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.plan-summary dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.plan-unpriced {
+  font-size: 0.85rem;
+}
+
+.plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}

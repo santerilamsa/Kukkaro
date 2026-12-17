@@ -10,6 +10,7 @@ import Categories from './pages/Categories'
 import EditReceipt from './pages/EditReceipt'
 import Home from './pages/Home'
 import Login from './pages/Login'
+import MealPlans from './pages/MealPlans'
 import MonthSummary from './pages/MonthSummary'
 import NewPassword from './pages/NewPassword'
 import Placeholder from './pages/Placeholder'
@@ -61,6 +62,7 @@ function AppRoutes() {
         <Route path="tuoteryhmat" element={<Categories />} />
         <Route path="tiliote" element={<BankMonth />} />
         <Route path="tiliote/tuonti" element={<BankImport />} />
+        <Route path="ateriat" element={<MealPlans />} />
         <Route path="raportit" element={<Reports />} />
         <Route path="asetukset" element={<Settings />} />
         <Route path="*" element={<Placeholder title="Sivua ei löytynyt" text="Valitse sivu valikosta." />} />
