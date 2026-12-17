@@ -1,6 +1,7 @@
 import type { AgentStore } from './agentStore'
 import type { BankData, Transaction } from './data'
 import type { Report, ReportStore } from './reportStore'
+import type { MealPlanStore, NewMealPlan } from './mealPlanStore'
 import type { ShoppingData } from './shoppingData'
 import type { Receipt } from '../src/lib/receipts'
 
@@ -100,3 +101,15 @@ export const shoppingData = (): ShoppingData => ({
     receipt('2026-11-30', [['Maito', 1.2, 'maito']]),
   ],
 })
+
+/** Muistissa toimiva vastine ateriasuunnitelmien tallennukselle; saved näyttää, mitä tallennettiin */
+export function memoryMealPlans(): MealPlanStore & { saved: NewMealPlan[] } {
+  const saved: NewMealPlan[] = []
+  return {
+    saved,
+    async saveDraft(plan) {
+      saved.push(plan)
+      return `luonnos-${saved.length}`
+    },
+  }
+}

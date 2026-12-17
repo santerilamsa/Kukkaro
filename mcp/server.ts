@@ -6,9 +6,11 @@ import type { LoadBankData } from './data'
 import { describeError } from './errors'
 import { MAX_AJOT, MAX_POIKKEAMAT, MAX_TAPAHTUMAT, MAX_TUOTTEET, rajaa } from './limit'
 import type { ReportStore } from './reportStore'
+import type { MealPlanStore } from './mealPlanStore'
 import type { LoadShoppingData } from './shoppingData'
 import { haeTapahtumat, OLETUSRAJA } from './tools/haeTapahtumat'
 import { kuukausiyhteenveto } from './tools/kuukausiyhteenveto'
+import { arvioiKauppalista, tallennaAteriasuunnitelma } from './tools/ateriasuunnitelma'
 import { haeBudjetti, haeOstohistoria, OLETUSTUOTTEET } from './tools/ostokset'
 import { etsiPoikkeamat } from './tools/etsiPoikkeamat'
 import { paivitaKategoria } from './tools/paivitaKategoria'
@@ -18,6 +20,13 @@ import { toistuvatMaksut } from './tools/toistuvatMaksut'
 // z.iso.date hylkää myös mahdottomat päivät, kuten 2026-02-31
 const paiva = z.iso.date('Päivän pitää olla olemassa ja muodossa VVVV-KK-PP')
 const nimi = z.string().min(1).max(100)
+const kauppalistanRivi = z.strictObject({
+  nimi: nimi.describe('Tuotteen nimi. Käytä hae_ostohistoria-työkalun nimeä, jos tuote on ostettu ennen: vain silloin hinta löytyy'),
+  maara: z.number().positive().max(10_000).describe('Määrä samassa yksikössä kuin ostohistoriassa (kpl tai kg)'),
+  yksikko: z.string().min(1).max(20).optional().describe('Yksikkö vain näytettäväksi, esim. "pkt"; ei vaikuta hintaan'),
+})
+const kauppalista = z.array(kauppalistanRivi).min(1).max(100)
+const budjetti = z.number().positive().max(100_000)
 // Tuntematon parametri on virhe: muuten kirjoitusvirhe rajauksessa palauttaisi kaikki rivit
 const eiParametreja = z.strictObject({})
 
@@ -32,10 +41,10 @@ async function respond(run: () => Promise<unknown>) {
 }
 
 /** Tiedonhaku annetaan parametrina, jotta palvelinta voi testata ilman tietokantaa */
-export type ServerDeps = { load: LoadBankData; loadShopping: LoadShoppingData; store: AgentStore; reports: ReportStore; runId: string; write?: boolean }
+export type ServerDeps = { load: LoadBankData; loadShopping: LoadShoppingData; plans: MealPlanStore; store: AgentStore; reports: ReportStore; runId: string; write?: boolean }
 
 /** Oletuksena vain luku: kirjoittavia työkaluja ei rekisteröidä, joten malli ei näe niitä */
-export function createServer({ load, loadShopping, store, reports, runId, write = false }: ServerDeps) {
+export function createServer({ load, loadShopping, plans, store, reports, runId, write = false }: ServerDeps) {
   const server = new McpServer({ name: 'ostostenseuranta', version: '0.1.0' })
 
   server.registerTool(
@@ -91,6 +100,41 @@ export function createServer({ load, loadShopping, store, reports, runId, write 
       annotations: { readOnlyHint: true },
     },
     (args) => respond(async () => haeOstohistoria(await loadShopping(), args, todayIso())),
+  )
+
+  server.registerTool(
+    'arvioi_kauppalista',
+    {
+      description:
+        'Laskee kauppalistan hinta-arvion ostohistoriasta ja kertoo, mitkä tuotteet jäävät ilman hintaa ja paljonko ' +
+        'budjetti ylittyy. Ei tallenna mitään: käytä tätä, kunnes lista mahtuu budjettiin. ' +
+        'Älä arvaa hintoja itse; hinnattomien tuotteiden hinta on tuntematon.',
+      inputSchema: z.strictObject({ kauppalista, budjetti: budjetti.optional().describe('Budjetti euroina') }),
+      annotations: { readOnlyHint: true },
+    },
+    (args) => respond(async () => arvioiKauppalista(await loadShopping(), args, todayIso())),
+  )
+
+  server.registerTool(
+    'tallenna_ateriasuunnitelma',
+    {
+      description:
+        'Tallentaa ateriasuunnitelman ja kauppalistan LUONNOKSENA. Käyttäjä tarkistaa ja hyväksyy sen sovelluksessa; ' +
+        'tämä työkalu ei voi hyväksyä, muuttaa tai poistaa mitään. Hinnat laskee palvelin.',
+      inputSchema: z.strictObject({
+        otsikko: nimi.describe('Esim. "Viikon 51 ruoat"'),
+        henkilomaara: z.number().int().min(1).max(20),
+        budjetti: budjetti.optional().describe('Budjetti euroina'),
+        ateriat: z
+          .array(z.strictObject({ nimi, kuvaus: z.string().max(1000).optional() }))
+          .min(1)
+          .max(21),
+        kauppalista,
+        huomio: z.string().max(2000).optional().describe('Lyhyt huomio käyttäjälle, esim. mitä hintoja ei tiedetä'),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    (args) => respond(async () => tallennaAteriasuunnitelma(await loadShopping(), plans, args, todayIso())),
   )
 
   server.registerTool(

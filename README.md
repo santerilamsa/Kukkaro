@@ -34,6 +34,8 @@ Vapaata SQL:ää agentti ei voi ajaa.
 | `uudet_tapahtumat` | edellisen raportin jälkeen tuodut tapahtumat |
 | `etsi_poikkeamat` | hinnanmuutokset, tuplaveloitukset ja isot kulut |
 | `hae_ostohistoria` | mitä kuittien mukaan ostetaan, kuinka usein ja millä hinnalla |
+| `arvioi_kauppalista` | kauppalistan hinta-arvio ostohistoriasta ja budjetin ylitys |
+| `tallenna_ateriasuunnitelma` ✏️ | tallentaa ateriasuunnitelman ja kauppalistan luonnoksena |
 | `hae_budjetti` | kuluvan kuun budjetti ja käytetty summa |
 | `hae_viimeisin_raportti` | viimeksi tallennettu viikkoraportti |
 | `hae_agentin_ajot` | agentin voimassa olevat luokittelut |
@@ -51,6 +53,7 @@ Vapaata SQL:ää agentti ei voi ajaa.
   [testi](supabase/tests/mcp_reader_rls.sql); kuiteille ja budjetille
   [migraatio](supabase/migrations/20261216200000_mcp_reader_shopping.sql) ja
   [testi](supabase/tests/mcp_reader_shopping_rls.sql)).
+- **Agentti ehdottaa, ihminen päättää.** Ateriasuunnitelman luonnoksen tallennus on ainoa kirjoitus, jonka lukijatili saa tehdä. Tietokanta sallii vain uudet luonnokset: hyväksyminen, muokkaus ja poisto kuuluvat omistajalle ([migraatio](supabase/migrations/20261217100000_meal_plans.sql), [testi](supabase/tests/meal_plans_rls.sql)). Hinnat laskee palvelin ostohistoriasta, ei malli.
 - **Tiukat rajat.** Tuntemattomat parametrit ja mahdottomat päivät hylätään, ja listoilla on yläraja.
 - **Selkeät virheet.** Agentti saa virheen luokan ja toimintaohjeen. Tietokannan oma virheteksti
   menee vain palvelimen lokiin.

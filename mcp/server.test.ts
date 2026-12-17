@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { LoadBankData } from './data'
 import { ToolError } from './errors'
 import { createServer } from './server'
-import { memoryReports, memoryStore, shoppingData, testData } from './testData'
+import { memoryMealPlans, memoryReports, memoryStore, shoppingData, testData } from './testData'
 
 const RUN = '11111111-1111-4111-8111-111111111111'
 
@@ -11,7 +11,7 @@ async function connect({ load, write = true }: { load?: LoadBankData; write?: bo
   const data = testData()
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 'testi', version: '1.0.0' })
-  const deps = { load: load ?? (async () => data), loadShopping: async () => shoppingData(), store: memoryStore(data), reports: memoryReports(), runId: RUN, write }
+  const deps = { load: load ?? (async () => data), loadShopping: async () => shoppingData(), plans: memoryMealPlans(), store: memoryStore(data), reports: memoryReports(), runId: RUN, write }
   await createServer(deps).connect(serverTransport)
   await client.connect(clientTransport)
   return client
@@ -30,6 +30,7 @@ describe('MCP-palvelin', () => {
     const client = await connect({ write: false })
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual([
+      'arvioi_kauppalista',
       'etsi_poikkeamat',
       'hae_agentin_ajot',
       'hae_budjetti',
@@ -38,9 +39,12 @@ describe('MCP-palvelin', () => {
       'hae_toistuvat_maksut',
       'hae_viimeisin_raportti',
       'kuukausiyhteenveto',
+      'tallenna_ateriasuunnitelma',
       'uudet_tapahtumat',
     ])
-    expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true)
+    // Luonnoksen tallennus on ainoa poikkeus, ja tietokanta rajaa sen luonnoksiin
+    const writing = tools.filter((t) => !t.annotations?.readOnlyHint).map((t) => t.name)
+    expect(writing).toEqual(['tallenna_ateriasuunnitelma'])
   })
 
   it('ei suorita kirjoittavaa työkalua lukutilassa', async () => {
