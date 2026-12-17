@@ -2,6 +2,7 @@
  * Ostohistoria: mitä ostetaan, kuinka usein ja millä hinnalla.
  * Ateria-avustaja käyttää näitä lukuja, joten laskenta tehdään täällä eikä mallissa.
  */
+import { canonicalNames } from './productNames'
 import type { Receipt } from './receipts'
 import { nameKey, productHistories, type ProductHistory } from './stats'
 
@@ -78,7 +79,13 @@ function latestCategories(receipts: Receipt[]) {
 /** Kaikki ostetut tuotteet, useimmin ostettu ensin. today = "YYYY-MM-DD". */
 export function purchaseHistory(receipts: Receipt[], today: string): PurchasedProduct[] {
   // Pantinpalautukset ja nollarivit eivät ole ostoksia
-  const bought = receipts.map((r) => ({ ...r, receipt_items: r.receipt_items.filter((i) => Number(i.price) > 0) }))
+  const positive = receipts.map((r) => ({ ...r, receipt_items: r.receipt_items.filter((i) => Number(i.price) > 0) }))
+  // Saman tuotteen eri kirjoitusasut lasketaan yhdeksi
+  const names = canonicalNames(positive.flatMap((r) => r.receipt_items.map((i) => i.name)))
+  const bought = positive.map((r) => ({
+    ...r,
+    receipt_items: r.receipt_items.map((i) => ({ ...i, name: names.get(i.name) ?? i.name })),
+  }))
   const categories = latestCategories(bought)
   return productHistories(bought)
     .map((p) => summarize(p, categories.get(p.key) ?? null, today))

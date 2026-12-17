@@ -78,6 +78,19 @@ describe('ostohistoria', () => {
   })
 })
 
+describe('nimien yhdistäminen', () => {
+  it('laskee tekstintunnistuksen eri tavoin kirjoittamat nimet yhdeksi tuotteeksi', () => {
+    const receipts = [
+      receipt('2026-12-01', item('PohjolanMeijer rasvaton', 0.74)),
+      receipt('2026-12-08', item('Pohjolanmeijeri rasvaton', 0.76)),
+      receipt('2026-12-15', item('PohjolanMeijer rasvaton', 0.78)),
+    ]
+    const history = purchaseHistory(receipts, TODAY)
+    expect(history).toHaveLength(1)
+    expect(history[0]).toMatchObject({ name: 'PohjolanMeijer rasvaton', times: 3, intervalDays: 7, weekly: true })
+  })
+})
+
 describe('viikoittaiset ostokset', () => {
   const names = (receipts: Receipt[]) => weeklyStaples(purchaseHistory(receipts, TODAY)).map((p) => p.name)
 
