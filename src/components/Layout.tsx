@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  UtensilsCrossed,
   Newspaper,
   PiggyBank,
   ReceiptText,
@@ -51,6 +52,10 @@ const navSections: NavSection[] = [
       { to: '/saastot', label: 'Säästöt', icon: PiggyBank },
       { to: '/tuoteryhmat', label: 'Tuoteryhmät', icon: BarChart3 },
     ],
+  },
+  {
+    title: 'Suunnittele',
+    items: [{ to: '/ateriat', label: 'Ateriat', icon: UtensilsCrossed }],
   },
   {
     title: 'Tiliote',
