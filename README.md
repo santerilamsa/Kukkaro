@@ -11,13 +11,14 @@ PDF:stä, ja tekoälyagentit tekevät tiliotteesta viikkoraportin.
   <img src="docs/kuvat/viikkoraportti.png" alt="Viikkoraportti" width="260">
 </p>
 
-Ateria-avustaja ehdottaa viikon ateriat ja kauppalistan budjetin mukaan. Ehdotus on luonnos, jonka käyttäjä tarkistaa ja hyväksyy:
+Ateria-avustaja ehdottaa viikon ateriat ja kauppalistan budjetin mukaan. Vasemmalla agentti toimii Claude Codessa: `/ateriasuunnitelma` käynnistää aliagentin, joka hakee ostohistorian MCP-työkaluilla ja tallentaa luonnoksen. Oikealla on luonnos sovelluksessa, jonka käyttäjä tarkistaa ja hyväksyy:
 
 <p>
-  <img src="docs/kuvat/ateriasuunnitelma.png" alt="Ateria-avustajan luonnos: ateriat, kauppalista, hinta-arvio ja Hyväksy-painike" width="520">
+  <img src="docs/kuvat/agentti.png" alt="Claude Code: /ateriasuunnitelma käynnistää ateriasuunnittelija-agentin, joka tekee ateriat ja kauppalistan" width="400">
+  <img src="docs/kuvat/ateriasuunnitelma.png" alt="Ateria-avustajan luonnos: ateriat, kauppalista, hinta-arvio ja Hyväksy-painike" width="400">
 </p>
 
-Kuvien tiedot ovat keksittyjä, paitsi ateriasuunnitelman kuvassa, jossa ostohistoria on tekijän omilta kuiteilta. Kuitin luvun kuvassa kuitti on keksitty.
+Kuvien tiedot ovat keksittyjä, paitsi kahdessa viimeisessä kuvassa, joissa ostohistoria on tekijän omilta kuiteilta.
 
 ## Ominaisuudet
 
