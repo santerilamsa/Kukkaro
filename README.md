@@ -24,7 +24,13 @@ Ateria-avustaja ehdottaa viikon ateriat ja kauppalistan budjetin mukaan. Ehdotus
   <img src="docs/kuvat/ateriasuunnitelma.png" alt="Ateria-avustajan luonnos: ateriat, kauppalista, hinta-arvio ja Hyväksy-painike" width="520">
 </p>
 
-Kuvien tiedot ovat keksittyjä, paitsi ateriasuunnitelman kuvassa, jossa ostohistoria on tekijän omilta kuiteilta. Kuitin luvun kuvassa kuitti on keksitty.
+Agentti toiminnassa Claude Codessa: komento `/ateriasuunnitelma` käynnistää aliagentin, joka hakee ostohistorian MCP-työkaluilla ja tallentaa luonnoksen:
+
+<p>
+  <img src="docs/kuvat/agentti.png" alt="Claude Code: /ateriasuunnitelma käynnistää ateriasuunnittelija-agentin, joka tekee ateriat ja kauppalistan" width="420">
+</p>
+
+Kuvien tiedot ovat keksittyjä, paitsi ateriasuunnitelman kuvassa, jossa ostohistoria on tekijän omilta kuiteilta. Kuitin luvun kuvassa kuitti on keksitty, ja agenttikuva on Claude Codesta oikealla datalla.
 
 ## Ominaisuudet
 
