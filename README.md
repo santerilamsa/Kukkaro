@@ -20,6 +20,7 @@ Kuvien tiedot ovat keksittyjä.
 - Tiliotteen tuonti, luokittelu ja toistuvien maksujen tunnistus
 - Tietojen vienti: Excel (yhteenveto, tuoteryhmät, kaupat ja tuoterivit kuukaudelta), CSV ja JSON-varmuuskopio
 - Viikkoraportti: kolme agenttia (luokittelu, poikkeamat, raportti) oman MCP-palvelimen kautta
+- Ateria-avustaja: agentti ehdottaa viikon ateriat ja kauppalistan budjetin mukaan ostohistoriasta, ja sinä tarkistat ja hyväksyt luonnoksen sovelluksessa
 
 ## MCP-palvelin
 
