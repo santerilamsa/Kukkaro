@@ -11,13 +11,6 @@ PDF:stä, ja tekoälyagentit tekevät tiliotteesta viikkoraportin.
   <img src="docs/kuvat/viikkoraportti.png" alt="Viikkoraportti" width="260">
 </p>
 
-Kuitin luku kuvasta ja hintaseuranta:
-
-<p>
-  <img src="docs/kuvat/kuitin-luku.png" alt="Kuitin luku kuvasta: tunnistetut tuotteet, hinnat ja tuoteryhmät tarkistettavina" width="260">
-  <img src="docs/kuvat/hintaseuranta.png" alt="Hintaseuranta: tuotteen hinnan kehitys ja halvin ja kallein osto" width="260">
-</p>
-
 Ateria-avustaja ehdottaa viikon ateriat ja kauppalistan budjetin mukaan. Ehdotus on luonnos, jonka käyttäjä tarkistaa ja hyväksyy:
 
 <p>
