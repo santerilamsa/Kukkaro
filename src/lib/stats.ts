@@ -162,6 +162,10 @@ export function flattenItems(receipts: Receipt[]): ItemWithReceipt[] {
   )
 }
 
+/** Tuotteen kaikkien rivien tunnisteet: nimen vaihto kohdistuu näihin. Rivit ilman tunnistetta ohitetaan. */
+export const itemIdsOfProduct = (receipts: Receipt[], key: string): string[] =>
+  receipts.flatMap((r) => r.receipt_items.filter((i) => i.id && nameKey(i.name) === key).map((i) => i.id!))
+
 /** Suurimmat yksittäiset alennukset euroina */
 export const topDiscounts = (receipts: Receipt[], n: number) =>
   flattenItems(receipts)

@@ -18,6 +18,7 @@ Kuvien tiedot ovat keksittyjä.
 - Kuitin lukeminen kuvasta tai kirjaus käsin
 - Menot, säästöt, budjetti ja hintaseuranta
 - Tiliotteen tuonti, luokittelu ja toistuvien maksujen tunnistus
+- Tietojen vienti: Excel (yhteenveto, tuoteryhmät, kaupat ja tuoterivit kuukaudelta), CSV ja JSON-varmuuskopio
 - Viikkoraportti: kolme agenttia (luokittelu, poikkeamat, raportti) oman MCP-palvelimen kautta
 
 ## MCP-palvelin

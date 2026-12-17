@@ -1755,6 +1755,10 @@ html {
   max-width: 220px;
 }
 
+.rename-row .field {
+  max-width: none;
+}
+
 .budget-status {
   margin-top: 12px;
 }

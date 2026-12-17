@@ -1,8 +1,9 @@
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import PriceChart from '../components/PriceChart'
+import RenameProduct from '../components/RenameProduct'
 import { formatDate, formatEur } from '../lib/format'
-import { nameKey, productHistories, type PricePoint } from '../lib/stats'
+import { itemIdsOfProduct, nameKey, productHistories, type PricePoint } from '../lib/stats'
 import { useShoppingData } from '../lib/useShoppingData'
 
 /** Keskihinta kaupoittain, halvin ensin */
@@ -22,7 +23,8 @@ function byStore(points: PricePoint[]) {
 
 export default function ProductPrice() {
   const { tuote = '' } = useParams<{ tuote: string }>()
-  const { receipts, error } = useShoppingData()
+  const { receipts, error, reload } = useShoppingData()
+  const navigate = useNavigate()
 
   const back = (
     <Link to="/hinnat" className="back-link">
@@ -45,7 +47,8 @@ export default function ProductPrice() {
     )
   }
 
-  const product = productHistories(receipts).find((p) => p.key === tuote)
+  const products = productHistories(receipts)
+  const product = products.find((p) => p.key === tuote)
   if (!product) {
     return (
       <section>
@@ -64,7 +67,19 @@ export default function ProductPrice() {
   return (
     <section>
       {back}
-      <h1>{product.name}</h1>
+      <div className="page-head">
+        <h1>{product.name}</h1>
+        <RenameProduct
+          key={product.key}
+          name={product.name}
+          otherNames={products.filter((p) => p.key !== product.key).map((p) => p.name)}
+          itemIds={itemIdsOfProduct(receipts, product.key)}
+          onRenamed={(newName) => {
+            reload()
+            navigate(`/hinnat/${encodeURIComponent(nameKey(newName))}`, { replace: true })
+          }}
+        />
+      </div>
 
       <div className="card">
         <div className="summary-grid">

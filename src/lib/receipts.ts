@@ -1,4 +1,5 @@
 import { check, db, fetchPages } from './db'
+import { productNameError } from './validate'
 
 export type Category = { id: string; name: string }
 
@@ -168,4 +169,20 @@ export async function saveMonthlyBudget(amount: number | null): Promise<void> {
         { onConflict: 'user_id' },
       ),
   )
+}
+
+/** Tunnisteita enintään näin monta yhdessä kyselyssä, jottei osoite veny liian pitkäksi */
+const RENAME_CHUNK = 100
+
+/**
+ * Vaihtaa annettujen tuoterivien nimen. Rivitason suojaus rajaa muutoksen käyttäjän omiin riveihin.
+ * Jos kysely katkeaa kesken, osa riveistä on jo uudella nimellä; sama vaihto uudelleen korjaa lopun.
+ */
+export async function renameItems(ids: string[], name: string): Promise<void> {
+  const error = productNameError(name)
+  if (error) throw new Error(error)
+  const clean = name.trim().replace(/\s+/g, ' ')
+  for (let i = 0; i < ids.length; i += RENAME_CHUNK) {
+    check(await db().from('receipt_items').update({ name: clean }).in('id', ids.slice(i, i + RENAME_CHUNK)))
+  }
 }

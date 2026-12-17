@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchReceipts, fetchSuggestions, saveReceipt, type ReceiptInput } from './receipts'
+import { fetchReceipts, fetchSuggestions, renameItems, saveReceipt, type ReceiptInput } from './receipts'
 
 const db = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }))
 
@@ -109,5 +109,45 @@ describe('saveReceipt', () => {
   it('välittää virheen', async () => {
     db.rpc.mockResolvedValue({ data: null, error: { message: 'katkos' } })
     await expect(saveReceipt(input)).rejects.toThrow('katkos')
+  })
+})
+
+describe('renameItems', () => {
+  function update(error: { message: string } | null = null) {
+    const inFilter = vi.fn(async () => ({ data: null, error }))
+    const updateFn = vi.fn(() => ({ in: inFilter }))
+    db.from.mockReset().mockReturnValue({ update: updateFn })
+    return { updateFn, inFilter }
+  }
+
+  it('päivittää nimen annetuille riveille ja siistii nimen', async () => {
+    const { updateFn, inFilter } = update()
+    await renameItems(['a', 'b'], '  Pirkka   maito ')
+    expect(db.from).toHaveBeenCalledWith('receipt_items')
+    expect(updateFn).toHaveBeenCalledWith({ name: 'Pirkka maito' })
+    expect(inFilter).toHaveBeenCalledWith('id', ['a', 'b'])
+  })
+
+  it('jakaa pitkän listan erillisiin kyselyihin, jottei osoite veny liian pitkäksi', async () => {
+    const { inFilter } = update()
+    await renameItems(Array.from({ length: 250 }, (_, i) => String(i)), 'Maito')
+    expect(inFilter.mock.calls.map((c) => (c as unknown as [string, string[]])[1].length)).toEqual([100, 100, 50])
+  })
+
+  it('ei tee kyselyä ilman rivejä', async () => {
+    update()
+    await renameItems([], 'Maito')
+    expect(db.from).not.toHaveBeenCalled()
+  })
+
+  it('hylkää tyhjän nimen ennen kyselyä', async () => {
+    update()
+    await expect(renameItems(['a'], '  ')).rejects.toThrow('nimi')
+    expect(db.from).not.toHaveBeenCalled()
+  })
+
+  it('välittää tietokannan virheen', async () => {
+    update({ message: 'katkos' })
+    await expect(renameItems(['a'], 'Maito')).rejects.toThrow('katkos')
   })
 })
