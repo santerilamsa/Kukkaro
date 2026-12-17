@@ -11,13 +11,20 @@ PDF:stä, ja tekoälyagentit tekevät tiliotteesta viikkoraportin.
   <img src="docs/kuvat/viikkoraportti.png" alt="Viikkoraportti" width="260">
 </p>
 
+Kuitin luku kuvasta ja hintaseuranta:
+
+<p>
+  <img src="docs/kuvat/kuitin-luku.png" alt="Kuitin luku kuvasta: tunnistetut tuotteet, hinnat ja tuoteryhmät tarkistettavina" width="260">
+  <img src="docs/kuvat/hintaseuranta.png" alt="Hintaseuranta: tuotteen hinnan kehitys ja halvin ja kallein osto" width="260">
+</p>
+
 Ateria-avustaja ehdottaa viikon ateriat ja kauppalistan budjetin mukaan. Ehdotus on luonnos, jonka käyttäjä tarkistaa ja hyväksyy:
 
 <p>
   <img src="docs/kuvat/ateriasuunnitelma.png" alt="Ateria-avustajan luonnos: ateriat, kauppalista, hinta-arvio ja Hyväksy-painike" width="520">
 </p>
 
-Kuvien tiedot ovat keksittyjä, paitsi ateriasuunnitelman kuvassa, jossa ostohistoria on tekijän omilta kuiteilta.
+Kuvien tiedot ovat keksittyjä, paitsi ateriasuunnitelman kuvassa, jossa ostohistoria on tekijän omilta kuiteilta. Kuitin luvun kuvassa kuitti on keksitty.
 
 ## Ominaisuudet
 
@@ -32,6 +39,16 @@ Kuvien tiedot ovat keksittyjä, paitsi ateriasuunnitelman kuvassa, jossa ostohis
 
 Oma MCP-palvelin ([mcp/](mcp/)) antaa tekoälyagentille rajatut työkalut tiliote-, kuitti- ja budjettitietoihin.
 Vapaata SQL:ää agentti ei voi ajaa.
+
+```mermaid
+flowchart LR
+    Sovellus["Sovellus<br/>(React, Vercel)"] -->|kirjautunut käyttäjä| DB[("Supabase<br/>rivitason suojaus")]
+    Agentti["Claude Code<br/>-agentit"] -->|rajatut työkalut| MCP["MCP-palvelin"]
+    MCP -->|lukijatili: vain luku| DB
+    MCP -.->|vain luonnokset| DB
+    DB --> Sovellus
+    Sovellus -->|"ihminen hyväksyy<br/>tai hylkää"| DB
+```
 
 | Työkalu | Mitä tekee |
 |---|---|
