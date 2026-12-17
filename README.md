@@ -11,7 +11,13 @@ PDF:stä, ja tekoälyagentit tekevät tiliotteesta viikkoraportin.
   <img src="docs/kuvat/viikkoraportti.png" alt="Viikkoraportti" width="260">
 </p>
 
-Kuvien tiedot ovat keksittyjä.
+Ateria-avustaja ehdottaa viikon ateriat ja kauppalistan budjetin mukaan. Ehdotus on luonnos, jonka käyttäjä tarkistaa ja hyväksyy:
+
+<p>
+  <img src="docs/kuvat/ateriasuunnitelma.png" alt="Ateria-avustajan luonnos: ateriat, kauppalista, hinta-arvio ja Hyväksy-painike" width="520">
+</p>
+
+Kuvien tiedot ovat keksittyjä, paitsi ateriasuunnitelman kuvassa, jossa ostohistoria on tekijän omilta kuiteilta.
 
 ## Ominaisuudet
 
