@@ -3,6 +3,7 @@ import type { Receipt, ReceiptItem } from './receipts'
 import {
   budgetStatus,
   categoryBreakdown,
+  itemIdsOfProduct,
   lastMonths,
   percentChange,
   productHistories,
@@ -114,5 +115,21 @@ describe('budjetti', () => {
 
   it('ei laske päiväarvoja menneelle kuulle', () => {
     expect(budgetStatus(100, 50, '2026-11', '2026-12-02')).toMatchObject({ daysLeft: null, perDay: null, forecast: null })
+  })
+})
+
+describe('itemIdsOfProduct', () => {
+  it('palauttaa kaikkien samannimisten rivien tunnisteet kirjainkoosta ja väleistä riippumatta', () => {
+    const receipts = [
+      receipt('2026-12-01', [item(1, { id: 'a', name: 'Maito' }), item(2, { id: 'b', name: 'Leipä' })]),
+      receipt('2026-12-08', [item(1, { id: 'c', name: '  maito ' }), item(1, { id: 'd', name: 'MAITO' })]),
+    ]
+    expect(itemIdsOfProduct(receipts, 'maito')).toEqual(['a', 'c', 'd'])
+  })
+
+  it('ohittaa rivit ilman tunnistetta ja tuntemattoman tuotteen', () => {
+    const receipts = [receipt('2026-12-01', [item(1, { name: 'Maito' })])]
+    expect(itemIdsOfProduct(receipts, 'maito')).toEqual([])
+    expect(itemIdsOfProduct(receipts, 'juusto')).toEqual([])
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dateError, itemError, MAX_AMOUNT, totalError } from './validate'
+import { dateError, itemError, MAX_AMOUNT, MAX_NAME_LENGTH, productNameError, totalError } from './validate'
 
 const ok = { quantity: 1, unitPrice: 5, lineTotal: 5, discount: 0 }
 
@@ -33,5 +33,21 @@ describe('dateError', () => {
     expect(dateError('2026-12-02', '2026-12-02')).toBeNull()
     expect(dateError('2025-01-31', '2026-12-02')).toBeNull()
     expect(dateError('2026-12-03', '2026-12-02')).toMatch(/tulevaisuudessa/)
+  })
+})
+
+describe('productNameError', () => {
+  it('hyväksyy tavallisen nimen', () => {
+    expect(productNameError('Pirkka maito 1 l')).toBeNull()
+  })
+
+  it('hylkää tyhjän ja pelkistä väleistä koostuvan nimen', () => {
+    expect(productNameError('')).toMatch('nimi')
+    expect(productNameError('   ')).toMatch('nimi')
+  })
+
+  it('hylkää liian pitkän nimen', () => {
+    expect(productNameError('a'.repeat(MAX_NAME_LENGTH))).toBeNull()
+    expect(productNameError('a'.repeat(MAX_NAME_LENGTH + 1))).toMatch('pitkä')
   })
 })

@@ -27,3 +27,12 @@ export function totalError(total: number): string | null {
 export function dateError(date: string, today: string): string | null {
   return date > today ? 'Päivämäärä ei voi olla tulevaisuudessa.' : null
 }
+
+/** Tuotteen nimen enimmäispituus */
+export const MAX_NAME_LENGTH = 100
+
+export function productNameError(name: string): string | null {
+  const n = name.trim()
+  if (!n) return 'Anna tuotteelle nimi.'
+  return n.length > MAX_NAME_LENGTH ? `Nimi on liian pitkä (enintään ${MAX_NAME_LENGTH} merkkiä).` : null
+}
