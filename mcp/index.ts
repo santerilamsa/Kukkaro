@@ -32,11 +32,11 @@ function connect(): ReturnType<typeof connectBank> & { write: boolean } {
     console.error(error)
     // Asetusvirheiden viestit ovat omia (settings.ts), eikä niissä ole salaisuuksia
     const fail = () => Promise.reject(new ToolError('asetukset', error instanceof Error ? error.message : String(error)))
-    return { write: false, load: fail, store: { categorize: fail, revert: fail, runs: fail }, reports: { latest: fail, save: fail } }
+    return { write: false, load: fail, loadShopping: fail, store: { categorize: fail, revert: fail, runs: fail }, reports: { latest: fail, save: fail } }
   }
 }
 
-const { load, store, reports, write } = connect()
+const { load, loadShopping, store, reports, write } = connect()
 // Yksi tunniste koko palvelinprosessille: saman session muutokset voi perua yhdellä kertaa
 const runId = randomUUID()
-serveStdio(() => createServer({ load, store, reports, runId, write }))
+serveStdio(() => createServer({ load, loadShopping, store, reports, runId, write }))

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { LoadBankData } from './data'
 import { ToolError } from './errors'
 import { createServer } from './server'
-import { memoryReports, memoryStore, testData } from './testData'
+import { memoryReports, memoryStore, shoppingData, testData } from './testData'
 
 const RUN = '11111111-1111-4111-8111-111111111111'
 
@@ -11,7 +11,7 @@ async function connect({ load, write = true }: { load?: LoadBankData; write?: bo
   const data = testData()
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 'testi', version: '1.0.0' })
-  const deps = { load: load ?? (async () => data), store: memoryStore(data), reports: memoryReports(), runId: RUN, write }
+  const deps = { load: load ?? (async () => data), loadShopping: async () => shoppingData(), store: memoryStore(data), reports: memoryReports(), runId: RUN, write }
   await createServer(deps).connect(serverTransport)
   await client.connect(clientTransport)
   return client
@@ -32,6 +32,8 @@ describe('MCP-palvelin', () => {
     expect(tools.map((t) => t.name).sort()).toEqual([
       'etsi_poikkeamat',
       'hae_agentin_ajot',
+      'hae_budjetti',
+      'hae_ostohistoria',
       'hae_tapahtumat',
       'hae_toistuvat_maksut',
       'hae_viimeisin_raportti',
@@ -57,6 +59,14 @@ describe('MCP-palvelin', () => {
     const client = await connect()
     const result = await client.callTool({ name: 'hae_tapahtumat', arguments: { luokittelematon: true } })
     expect(JSON.parse(text(result))).toMatchObject({ loytyi: 1, summa: -20.1 })
+  })
+
+  it('palauttaa ostohistorian ja budjetin', async () => {
+    const client = await connect({ write: false })
+    const history = await client.callTool({ name: 'hae_ostohistoria', arguments: { ryhma: 'Kala' } })
+    expect(JSON.parse(text(history))).toMatchObject({ loytyi: 1, tuotteet: [{ nimi: 'Lohifilee' }] })
+    const budget = await client.callTool({ name: 'hae_budjetti', arguments: {} })
+    expect(JSON.parse(text(budget))).toMatchObject({ budjetti: 300 })
   })
 
   it('palauttaa uusimman kuukauden yhteenvedon ilman parametreja', async () => {
